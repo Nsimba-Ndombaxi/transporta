@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#fffaf8">
     <meta name="description" content="Reboque, aluguer de autocarro e transporte de materiais. Encontre o serviço de transporte certo para si na Transporta.">
     <link rel="icon" href="./public/img/transporta-favicon.ico" type="image/x-icon">
-    <link rel="stylesheet" href="./public/css/index.css">
+    <link rel="stylesheet" href="./public/css/index.css?v=<?= filemtime(__DIR__ . '/public/css/index.css') ?>">
     <title>Transporta — o transporte certo para cada necessidade</title>
 </head>
 
@@ -43,58 +43,7 @@
             </div>
 
             <div class="fundo-percurso" aria-hidden="true">
-                <svg class="fundo-animado" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice">
-                    <defs>
-                        <linearGradient id="percurso-suave" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0" stop-color="#f8eeea" />
-                            <stop offset="1" stop-color="#f1f5f0" />
-                        </linearGradient>
-                        <pattern id="grelha-mapa" width="44" height="44" patternUnits="userSpaceOnUse">
-                            <path d="M44 0H0V44" fill="none" stroke="#e9e9e3" stroke-width="1" />
-                        </pattern>
-                    </defs>
-
-                    <rect width="1440" height="760" fill="url(#grelha-mapa)" opacity=".34" />
-                    <path class="rua-secundaria" d="M650 770C735 660 845 685 922 620s142-86 255-40 176 8 318-75" />
-                    <path class="rua-secundaria" d="M938 770c48-101 146-132 180-225s7-166 105-249 158-61 217-103" />
-                    <path class="estrada-borda" d="M710 680c70-105 29-165 132-225s189-40 292 18 183 45 240-55 33-170 132-222" />
-                    <path class="estrada-base" d="M710 680c70-105 29-165 132-225s189-40 292 18 183 45 240-55 33-170 132-222" />
-                    <path class="estrada-centro" d="M710 680c70-105 29-165 132-225s189-40 292 18 183 45 240-55 33-170 132-222" />
-                    <path id="rota-reboque" class="rota-veiculo" d="M710 680c70-105 29-165 132-225s189-40 292 18 183 45 240-55 33-170 132-222" />
-                    <path id="rota-autocarro" class="rota-veiculo" d="M650 670C735 570 845 600 922 540s142-78 255-35 176 8 318-68" />
-                    <path id="rota-materiais" class="rota-veiculo" d="M938 680c48-90 146-120 180-205s7-150 105-225 158-55 217-92" />
-                    <circle class="marco-mapa" cx="944" cy="473" r="10" />
-                    <circle class="marco-mapa marco-mapa--destino" cx="1372" cy="495" r="10" />
-
-                    <g class="veiculo-mapa veiculo-mapa--reboque">
-                        <animateMotion dur="22s" begin="-9s" repeatCount="indefinite" rotate="auto">
-                            <mpath href="#rota-reboque" />
-                        </animateMotion>
-                        <path d="M-25-10h27l9 8v15h-7a7 7 0 0 0-14 0h-5a7 7 0 0 0-14 0h-4V-5a5 5 0 0 1 5-5Z" fill="#d72e3f" />
-                        <path d="M4-7h-8v7h15L4-7Z" fill="#fffaf8" opacity=".9" />
-                        <circle cx="-12" cy="13" r="4" fill="#26353d" />
-                        <circle cx="4" cy="13" r="4" fill="#26353d" />
-                    </g>
-                    <g class="veiculo-mapa veiculo-mapa--autocarro">
-                        <animateMotion dur="30s" begin="-17s" repeatCount="indefinite" rotate="auto">
-                            <mpath href="#rota-autocarro" />
-                        </animateMotion>
-                        <rect x="-35" y="-12" width="70" height="25" rx="6" fill="#557c64" />
-                        <path d="M-27-8h12v8h-12zm16 0h12v8h-12zm16 0h12v8H5z" fill="#fffaf8" opacity=".9" />
-                        <path d="M-28 7h6m43 0h6" stroke="#fffaf8" stroke-width="2" stroke-linecap="round" />
-                        <circle cx="-22" cy="13" r="4" fill="#26353d" />
-                        <circle cx="23" cy="13" r="4" fill="#26353d" />
-                    </g>
-                    <g class="veiculo-mapa veiculo-mapa--materiais">
-                        <animateMotion dur="26s" begin="-12s" repeatCount="indefinite" rotate="auto">
-                            <mpath href="#rota-materiais" />
-                        </animateMotion>
-                        <path d="M-28-12h34a5 5 0 0 1 5 5v7h13a5 5 0 0 1 5 5v8H20a7 7 0 0 0-14 0h-16a7 7 0 0 0-14 0h-5V-7a5 5 0 0 1 5-5Z" fill="#b88747" />
-                        <path d="M12-7h-8v9h17l-3-7a3 3 0 0 0-3-2h-3Z" fill="#fffaf8" opacity=".9" />
-                        <circle cx="-17" cy="13" r="4" fill="#26353d" />
-                        <circle cx="13" cy="13" r="4" fill="#26353d" />
-                    </g>
-                </svg>
+                <canvas class="fundo-animado" id="animacao-percurso"></canvas>
             </div>
         </section>
 
@@ -192,7 +141,7 @@
         <p>Encontramos o caminho certo para si.</p>
         <div class="rodape-links"><a href="./login.php">Login</a><a href="./cadastrar-se.php">Criar conta</a></div>
     </footer>
-    <script src="./public/js/index.js"></script>
+    <script src="./public/js/index.js?v=<?= filemtime(__DIR__ . '/public/js/index.js') ?>" defer></script>
 </body>
 
 </html>

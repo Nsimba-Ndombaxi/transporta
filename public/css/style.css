@@ -1,11 +1,13 @@
 :root {
-  --cor1: #dd5260;
+  --cor1: #d72e3f;
   --cor2: #20232a;
   --cor3: #f3f9fa;
-
   --cor4: #162d3a;
   --cor5: #99aef5;
   --cor6: #ffffff;
+  --cor-fundo: #fffaf8;
+  --cor-texto-suave: #70777d;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @font-face {
@@ -39,7 +41,6 @@ main {
 }
 
 .formulario form {
- 
   display: flex;
   justify-content: center;
   flex-direction: column;
@@ -48,6 +49,7 @@ main {
 }
 
 .info {
+  font-weight: 700;
   width: 100%;
   display: flex;
   justify-content: center;
@@ -73,6 +75,10 @@ main {
   flex-direction: column;
   align-items: start;
   width: 100%;
+}
+
+.input label{
+ color: var(--cor-texto-suave);
 }
 
 .input input {
@@ -111,14 +117,14 @@ input[type="number"]::-webkit-outer-spin-button {
 .entrar input {
   font-weight: 500;
   width: 100%;
-  border-radius: 8px;
-  font-size: 15px;
-  padding: 5px;
-  background-color: var(--cor1);
-  outline: none;
-  border: 2px solid #d5d9dc;
+  padding: 4px 16px;
+  border: 1px solid var(--cor1);
+  border-radius: 5px;
+  background: var(--cor1);
+  box-shadow: 0 8px 18px rgb(215 46 63 / 15%);
   color: var(--cor6);
-  cursor: pointer;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .outra-forma {

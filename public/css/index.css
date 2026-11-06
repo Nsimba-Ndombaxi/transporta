@@ -159,7 +159,6 @@ a:focus-visible {
   position: relative;
   z-index: 1;
   width: min(570px, 55%);
-  animation: entrar-suave 700ms var(--ease-out) both;
 }
 
 .fundo-percurso {
@@ -175,75 +174,9 @@ a:focus-visible {
   inset: 0;
   width: 100%;
   height: 100%;
+  opacity: 0.9;
   mask-image: linear-gradient(90deg, transparent 0%, transparent 33%, rgb(0 0 0 / 42%) 49%, #000 70%);
-}
-
-.rua-secundaria {
-  fill: none;
-  stroke: #e8e8e1;
-  stroke-width: 3px;
-}
-
-.estrada-borda,
-.estrada-base,
-.estrada-centro {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.estrada-borda {
-  stroke: #fff;
-  stroke-width: 90px;
-}
-
-.estrada-base {
-  stroke: url("#percurso-suave");
-  stroke-width: 72px;
-}
-
-.estrada-centro {
-  stroke: rgb(215 46 63 / 38%);
-  stroke-dasharray: 3 17;
-  stroke-width: 3px;
-  animation: tracar-percurso 18s linear infinite;
-}
-
-.rota-veiculo {
-  fill: none;
-  stroke: none;
-}
-
-.marco-mapa {
-  fill: #fff;
-  stroke: #d72e3f;
-  stroke-width: 4px;
-}
-
-.marco-mapa--destino {
-  stroke: #557c64;
-}
-
-.veiculo-mapa {
-  filter: drop-shadow(0 5px 5px rgb(34 45 42 / 20%));
-}
-
-.veiculo-mapa--reboque {
-  color: #d72e3f;
-}
-
-.veiculo-mapa--autocarro {
-  color: #557c64;
-}
-
-.veiculo-mapa--materiais {
-  color: #b88747;
-}
-
-@keyframes tracar-percurso {
-  to {
-    stroke-dashoffset: -120px;
-  }
+  background: radial-gradient(ellipse at 82% 55%, #fff8f4 0, rgb(255 248 244 / 0%) 62%);
 }
 
 .etiqueta,
@@ -580,18 +513,6 @@ a:focus-visible {
   gap: 22px;
 }
 
-@keyframes entrar-suave {
-  from {
-    transform: translateY(12px);
-    opacity: 0;
-  }
-
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
 @media (hover: hover) and (pointer: fine) {
   .botao:hover {
     transform: translateY(-2px);
@@ -649,10 +570,7 @@ a:focus-visible {
   }
 
   .fundo-animado {
-    inset: auto 0 0 auto;
-    width: 200%;
-    height: 55%;
-    mask-image: linear-gradient(180deg, transparent 0%, #000 75%);
+    mask-image: linear-gradient(180deg, transparent 42%, rgb(0 0 0 / 45%) 59%, #000 100%);
   }
 
   .navegacao {
@@ -819,12 +737,4 @@ a:focus-visible {
     transition-duration: 0.01ms !important;
   }
 
-  .veiculo-mapa {
-    display: none;
-  }
-
-  .estrada-centro {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
 }
