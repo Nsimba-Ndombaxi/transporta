@@ -1,6 +1,7 @@
 <?php
 try {
     $pdo = new PDO("mysql:host=localhost;dbname=transporta", "root", "");
-} catch (Exception $e) {
-    echo "Erro:" . $e->getMessage();
+} catch (PDOException $e) {
+    error_log($e->getMessage());
+    throw $e;
 }

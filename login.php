@@ -1,69 +1,69 @@
-<?php 
-
-?>
-
-
 <!DOCTYPE html>
 <html lang="pt">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f6f7f8">
+    <meta name="theme-color" content="#fffaf8">
     <meta name="description" content="Inicie sessão na plataforma Transporta.">
     <link rel="icon" href="./public/img/transporta-favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="./public/css/style.css">
+    <link rel="stylesheet" href="./public/css/login.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <title>Iniciar sessão | Transporta</title>
 </head>
 
 <body>
-    <main>
-        <section class="formulario">
-            <form action="" method="post">
-                <div class="info">
-                    <img src="./public/img/transporta.png" alt="">
-                    <h1>Bem-vindo a <span>transporta</span> </h1>
-                </div>
-                <div class="input">
-                    <label for="numero">E-mail</label>
-                    <input type="email" name="email" id="numero" placeholder="exemplo@gmail.com" required>
-                </div>
-                <div class="input">
-                    <label for="senha">Senha</label>
-                    <input type="password" name="senha" id="senha" placeholder="*********" required>
-                </div>
-                <div class="esqueci-senha">
-                    <p><input type="checkbox" id="ver-senha"> <span>Ver senha</span></p>
-                    <p><a href="./esqueci-senha.php">Esqueci a senha</a></p>
-                </div>
-                <div class="entrar">
-                    <input type="submit" value="Entrar">
-                </div>
-                <br>
-                <hr>
-                <div class="outra-forma">
-                    <div class="forma">
-                        <img src="./public/img/google.png" alt="">
-                        <p>Entrar com google</p>
-                    </div>
+    <a class="atalho-conteudo" href="#conteudo">Saltar para o conteúdo</a>
+    <header class="cabecalho">
+        <nav class="navegacao" aria-label="Navegação principal">
+            <a class="marca" href="./index.php" aria-label="Transporta — página inicial">
+                <img src="./public/img/transporta-2.png" alt="">
+                <span>transporta<span class="marca-ponto">.</span></span>
+            </a>
+            <a class="link-conta" href="./cadastrar-se.php">Criar conta <span aria-hidden="true">↗</span></a>
+        </nav>
+    </header>
 
-                </div>
-                <div class="sem-conta">
-                    <p>Não tem uma conta? <a href="./cadastrar-se.php">Cadastra-se</a></p>
-                </div>
-            </form>
+    <main class="login-layout" id="conteudo">
+        <section class="login-formulario" aria-labelledby="titulo-login">
+            <div class="login-conteudo">
+                <p class="login-etiqueta">A sua viagem começa aqui</p>
+                <h1 id="titulo-login">Que bom ter<br>de volta.</h1>
+                <p class="login-introducao">Entre na sua conta para continuar.</p>
+
+                <form class="login-form" action="" method="post">
+                    <div class="login-campo">
+                        <label for="email">E-mail</label>
+                        <input type="email" name="email" id="email" placeholder="nome@exemplo.com" autocomplete="email" required>
+                    </div>
+                    <div class="login-campo">
+                        <div class="login-rotulo-senha">
+                            <label for="senha">Senha</label>
+                            <a href="./esqueci-senha.php">Esqueceu a senha?</a>
+                        </div>
+                        <input type="password" name="senha" id="senha" placeholder="A sua senha" autocomplete="current-password" required>
+                    </div>
+                    <div class="login-opcoes">
+                        <label for="ver-senha"><input type="checkbox" id="ver-senha"> Mostrar senha</label>
+                    </div>
+                    <button class="login-botao" type="submit">Entrar <span aria-hidden="true">↗</span></button>
+                </form>
+
+                <p class="login-registo">Ainda não tem uma conta? <a href="./cadastrar-se.php">Criar conta</a></p>
+            </div>
         </section>
-        <section class="animacao">
+        <section class="login-mapa" aria-labelledby="titulo-mapa">
             <div class="mapa-cabecalho">
                 <div class="mapa-introducao">
-                    <h2>Explore a região</h2>
+                    <p class="login-etiqueta">Encontre o seu caminho</p>
+                    <h2 id="titulo-mapa">Explore a região</h2>
                     <p id="estado-localizacao" role="status" aria-live="polite">
-                        Localize-se no mapa para começar.
+                        Veja a sua localização e planeie o próximo passo.
                     </p>
                 </div>
-                <button id="localizar-me" type="button">Localizar-me</button>
+                <button id="localizar-me" type="button"><span aria-hidden="true">◎</span> Localizar-me</button>
             </div>
             <div id="mapa" role="region" aria-label="Mapa da sua localização"></div>
         </section>
