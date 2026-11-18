@@ -1,3 +1,15 @@
+<?php
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
+if (empty($_SESSION['csrf_home'])) {
+    $_SESSION['csrf_home'] = bin2hex(random_bytes(32));
+}
+
+$erroLogin = $_SESSION['erro_login'] ?? '';
+unset($_SESSION['erro_login']);
+?>
 <!DOCTYPE html>
 <html lang="pt">
 
@@ -33,7 +45,11 @@
                 <h1 id="titulo-login">Que bom ter<br>de volta.</h1>
                 <p class="login-introducao">Entre na sua conta para continuar.</p>
 
-                <form class="login-form" action="" method="post">
+                <form class="login-form" action="./home.php" method="post">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_home'], ENT_QUOTES, 'UTF-8') ?>">
+                    <?php if ($erroLogin !== ''): ?>
+                        <div class="login-alerta" role="alert"><?= htmlspecialchars($erroLogin, ENT_QUOTES, 'UTF-8') ?></div>
+                    <?php endif; ?>
                     <div class="login-campo">
                         <label for="email">E-mail</label>
                         <input type="email" name="email" id="email" placeholder="nome@exemplo.com" autocomplete="email" required>

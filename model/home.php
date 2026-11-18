@@ -1,0 +1,288 @@
+<?php
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
+if (empty($_SESSION['csrf_home'])) {
+    $_SESSION['csrf_home'] = bin2hex(random_bytes(32));
+}
+
+$errosPedido = [];
+$mensagemPedido = $_SESSION['mensagem_pedido'] ?? '';
+unset($_SESSION['mensagem_pedido']);
+$dadosPedido = [
+    'servico' => 'reboque',
+    'origem' => '',
+    'destino' => '',
+    'data_hora' => '',
+    'detalhes' => [],
+];
+$pedidosCliente = [];
+$localizacaoCliente = null;
+$localizacaoMotorista = null;
+$erroPedidos = '';
+
+function escaparHome(string $valor): string
+{
+    return htmlspecialchars($valor, ENT_QUOTES, 'UTF-8');
+}
+
+function valorPostHome(string $campo): string
+{
+    $valor = $_POST[$campo] ?? '';
+
+    return is_string($valor) || is_numeric($valor) ? (string) $valor : '';
+}
+
+function estadoPedidoAceite(string $estado): bool
+{
+    return in_array($estado, ['aceite', 'a_caminho', 'no_local', 'em_curso'], true);
+}
+
+function criarTabelaPedidos(PDO $pdo): void
+{
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS pedidos (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            cliente_id INT UNSIGNED NOT NULL,
+            servico VARCHAR(20) NOT NULL,
+            origem VARCHAR(255) NOT NULL,
+            destino VARCHAR(255) NOT NULL,
+            data_hora DATETIME NOT NULL,
+            detalhes TEXT NOT NULL,
+            latitude_cliente DECIMAL(10, 7) NULL,
+            longitude_cliente DECIMAL(10, 7) NULL,
+            gps_autorizado TINYINT(1) NOT NULL DEFAULT 0,
+            estado VARCHAR(30) NOT NULL DEFAULT \'pendente\',
+            latitude_motorista DECIMAL(10, 7) NULL,
+            longitude_motorista DECIMAL(10, 7) NULL,
+            motorista_partilha_localizacao TINYINT(1) NOT NULL DEFAULT 0,
+            criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_pedidos_cliente_criado (cliente_id, criado_em),
+            CONSTRAINT fk_pedidos_cliente FOREIGN KEY (cliente_id) REFERENCES clientes(id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'], $_POST['senha'])) {
+    if (!hash_equals($_SESSION['csrf_home'], valorPostHome('csrf_token'))) {
+        $_SESSION['erro_login'] = 'A sessão expirou. Atualize a página e tente novamente.';
+        header('Location: ./login.php');
+        exit;
+    }
+
+    $email = mb_strtolower(trim(valorPostHome('email')), 'UTF-8');
+    $senha = valorPostHome('senha');
+
+    try {
+        require_once __DIR__ . '/conexao.php';
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $consultaCliente = $pdo->prepare(
+            'SELECT id, nome_completo, senha_hash FROM clientes WHERE email = :email LIMIT 1'
+        );
+        $consultaCliente->execute(['email' => $email]);
+        $cliente = $consultaCliente->fetch(PDO::FETCH_ASSOC);
+
+        if (!$cliente || !password_verify($senha, $cliente['senha_hash'])) {
+            $_SESSION['erro_login'] = 'E-mail ou senha inválidos.';
+            header('Location: ./login.php');
+            exit;
+        }
+
+        session_regenerate_id(true);
+        $_SESSION['cliente_id'] = (int) $cliente['id'];
+        $_SESSION['cliente_nome'] = $cliente['nome_completo'];
+        $_SESSION['csrf_home'] = bin2hex(random_bytes(32));
+        header('Location: ./home.php');
+        exit;
+    } catch (PDOException $erro) {
+        error_log($erro->getMessage());
+        $_SESSION['erro_login'] = 'Não foi possível iniciar sessão agora. Tente novamente.';
+        header('Location: ./login.php');
+        exit;
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) && $_POST['tipo_formulario'] === 'pedido') {
+    if (!hash_equals($_SESSION['csrf_home'], valorPostHome('csrf_token'))) {
+        $errosPedido['geral'] = 'A sessão expirou. Atualize a página e tente novamente.';
+    } elseif (empty($_SESSION['cliente_id'])) {
+        $_SESSION['erro_login'] = 'Inicie sessão para enviar o seu pedido.';
+        header('Location: ./login.php');
+        exit;
+    } else {
+        $servicosValidos = ['reboque', 'autocarro', 'materiais'];
+        $dadosPedido['servico'] = valorPostHome('servico');
+        $dadosPedido['origem'] = trim(valorPostHome('origem'));
+        $dadosPedido['destino'] = trim(valorPostHome('destino'));
+        $dadosPedido['data_hora'] = trim(valorPostHome('data_hora'));
+
+        if (!in_array($dadosPedido['servico'], $servicosValidos, true)) {
+            $errosPedido['servico'] = 'Escolha um dos serviços disponíveis.';
+        }
+        if (mb_strlen($dadosPedido['origem'], 'UTF-8') < 3 || mb_strlen($dadosPedido['origem'], 'UTF-8') > 255) {
+            $errosPedido['origem'] = 'Indique uma origem com 3 a 255 caracteres.';
+        }
+        if (mb_strlen($dadosPedido['destino'], 'UTF-8') < 3 || mb_strlen($dadosPedido['destino'], 'UTF-8') > 255) {
+            $errosPedido['destino'] = 'Indique um destino com 3 a 255 caracteres.';
+        }
+        if (valorPostHome('opcao_transporte') !== 'analise') {
+            $errosPedido['opcao_transporte'] = 'Selecione a opção de pedido de orçamento.';
+        }
+
+        $dataHora = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $dadosPedido['data_hora']);
+        $errosDataHora = DateTimeImmutable::getLastErrors();
+        if (
+            !$dataHora ||
+            ($errosDataHora !== false && ($errosDataHora['warning_count'] > 0 || $errosDataHora['error_count'] > 0)) ||
+            $dataHora->format('Y-m-d\TH:i') !== $dadosPedido['data_hora'] ||
+            $dataHora <= new DateTimeImmutable()
+        ) {
+            $errosPedido['data_hora'] = 'Escolha uma data e hora futuras válidas.';
+        }
+
+        $detalhes = [];
+        if ($dadosPedido['servico'] === 'reboque') {
+            $detalhes['veiculo'] = trim(valorPostHome('veiculo'));
+            $detalhes['matricula'] = trim(valorPostHome('matricula'));
+            if ($detalhes['veiculo'] === '' || mb_strlen($detalhes['veiculo'], 'UTF-8') > 120) {
+                $errosPedido['detalhes'] = 'Indique a marca e o modelo do veículo avariado.';
+            }
+            if (mb_strlen($detalhes['matricula'], 'UTF-8') > 30) {
+                $errosPedido['detalhes'] = 'A matrícula deve ter no máximo 30 caracteres.';
+            }
+        } elseif ($dadosPedido['servico'] === 'autocarro') {
+            $numeroPassageiros = valorPostHome('passageiros');
+            $passageiros = filter_var($numeroPassageiros, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1, 'max_range' => 100],
+            ]);
+            $detalhes['passageiros'] = $passageiros === false ? $numeroPassageiros : $passageiros;
+            if ($passageiros === false) {
+                $errosPedido['detalhes'] = 'Indique um número de passageiros entre 1 e 100.';
+            }
+        } elseif ($dadosPedido['servico'] === 'materiais') {
+            $detalhes['carga'] = trim(valorPostHome('carga'));
+            $detalhes['dimensoes'] = trim(valorPostHome('dimensoes'));
+            if ($detalhes['carga'] === '' || mb_strlen($detalhes['carga'], 'UTF-8') > 1000) {
+                $errosPedido['detalhes'] = 'Descreva a carga em até 1000 caracteres.';
+            }
+            if (mb_strlen($detalhes['dimensoes'], 'UTF-8') > 120) {
+                $errosPedido['detalhes'] = 'As dimensões ou o peso devem ter no máximo 120 caracteres.';
+            }
+        }
+        $dadosPedido['detalhes'] = $detalhes;
+
+        $gpsAutorizado = valorPostHome('gps_autorizado') === '1';
+        $latitude = trim(valorPostHome('latitude_cliente'));
+        $longitude = trim(valorPostHome('longitude_cliente'));
+        $temCoordenadas = $latitude !== '' || $longitude !== '';
+        if ($temCoordenadas && (
+            !$gpsAutorizado ||
+            !is_numeric($latitude) ||
+            !is_numeric($longitude) ||
+            (float) $latitude < -90 ||
+            (float) $latitude > 90 ||
+            (float) $longitude < -180 ||
+            (float) $longitude > 180
+        )) {
+            $errosPedido['geral'] = 'A localização só pode ser enviada após a sua autorização e com coordenadas válidas.';
+        }
+
+        if (!$errosPedido) {
+            try {
+                require_once __DIR__ . '/conexao.php';
+                $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+                criarTabelaPedidos($pdo);
+                $inserirPedido = $pdo->prepare(
+                    'INSERT INTO pedidos
+                    (cliente_id, servico, origem, destino, data_hora, detalhes, latitude_cliente, longitude_cliente, gps_autorizado)
+                    VALUES
+                    (:cliente_id, :servico, :origem, :destino, :data_hora, :detalhes, :latitude, :longitude, :gps_autorizado)'
+                );
+                $inserirPedido->execute([
+                    'cliente_id' => (int) $_SESSION['cliente_id'],
+                    'servico' => $dadosPedido['servico'],
+                    'origem' => $dadosPedido['origem'],
+                    'destino' => $dadosPedido['destino'],
+                    'data_hora' => $dataHora->format('Y-m-d H:i:s'),
+                    'detalhes' => json_encode($detalhes, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'latitude' => $gpsAutorizado && $temCoordenadas ? $latitude : null,
+                    'longitude' => $gpsAutorizado && $temCoordenadas ? $longitude : null,
+                    'gps_autorizado' => $gpsAutorizado && $temCoordenadas ? 1 : 0,
+                ]);
+
+                $_SESSION['mensagem_pedido'] = 'Pedido enviado. O orçamento está pendente de confirmação e a viagem só será confirmada após a aceitação por um motorista elegível.';
+                header('Location: ./home.php');
+                exit;
+            } catch (PDOException | JsonException $erro) {
+                error_log($erro->getMessage());
+                $errosPedido['geral'] = 'Não foi possível guardar o pedido agora. Tente novamente.';
+            }
+        }
+    }
+}
+
+if (!empty($_SESSION['cliente_id'])) {
+    try {
+        require_once __DIR__ . '/conexao.php';
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        criarTabelaPedidos($pdo);
+        $consultaPedidos = $pdo->prepare(
+            'SELECT id, servico, origem, destino, data_hora, estado, gps_autorizado,
+                latitude_cliente, longitude_cliente, latitude_motorista, longitude_motorista,
+                motorista_partilha_localizacao, criado_em
+            FROM pedidos
+            WHERE cliente_id = :cliente_id
+            ORDER BY CASE WHEN estado IN (\'aceite\', \'a_caminho\', \'no_local\', \'em_curso\') THEN 0 ELSE 1 END,
+                criado_em DESC
+            LIMIT 10'
+        );
+        $consultaPedidos->execute(['cliente_id' => (int) $_SESSION['cliente_id']]);
+        $pedidosCliente = $consultaPedidos->fetchAll(PDO::FETCH_ASSOC);
+
+        $pedidoMapa = $pedidosCliente[0] ?? null;
+        if ($pedidoMapa) {
+            if (
+                (int) $pedidoMapa['gps_autorizado'] === 1 &&
+                $pedidoMapa['latitude_cliente'] !== null &&
+                $pedidoMapa['longitude_cliente'] !== null
+            ) {
+                $localizacaoCliente = [
+                    'latitude' => (float) $pedidoMapa['latitude_cliente'],
+                    'longitude' => (float) $pedidoMapa['longitude_cliente'],
+                ];
+            }
+            if (
+                estadoPedidoAceite($pedidoMapa['estado']) &&
+                (int) $pedidoMapa['motorista_partilha_localizacao'] === 1 &&
+                $pedidoMapa['latitude_motorista'] !== null &&
+                $pedidoMapa['longitude_motorista'] !== null
+            ) {
+                $localizacaoMotorista = [
+                    'latitude' => (float) $pedidoMapa['latitude_motorista'],
+                    'longitude' => (float) $pedidoMapa['longitude_motorista'],
+                ];
+            }
+        }
+    } catch (PDOException $erro) {
+        error_log($erro->getMessage());
+        $erroPedidos = 'Não foi possível carregar os seus pedidos. Tente novamente mais tarde.';
+    }
+}
+
+$estadosPedido = [
+    'pendente' => 'Pendente de análise',
+    'a_procurar_motorista' => 'À procura de motorista',
+    'aceite' => 'Aceite por motorista',
+    'a_caminho' => 'Motorista a caminho',
+    'no_local' => 'Motorista no local',
+    'em_curso' => 'Serviço em curso',
+    'concluido' => 'Concluído',
+    'cancelado' => 'Cancelado',
+    'sem_motorista' => 'Sem motorista disponível',
+];
+$servicosPedido = [
+    'reboque' => 'Reboque',
+    'autocarro' => 'Aluguer de autocarro',
+    'materiais' => 'Transporte de materiais',
+];

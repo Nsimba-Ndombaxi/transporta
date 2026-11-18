@@ -149,6 +149,17 @@ input:focus-visible {
   margin-top: 30px;
 }
 
+.login-alerta {
+  margin-bottom: 16px;
+  padding: 11px 13px;
+  border: 1px solid #f0cdd0;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #9c2633;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
 .login-campo {
   margin-bottom: 17px;
   display: flex;

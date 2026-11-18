@@ -7,6 +7,7 @@
     <meta name="theme-color" content="#fffaf8">
     <meta name="description" content="Reboque, aluguer de autocarro e transporte de materiais. Encontre o serviço de transporte certo para si na Transporta.">
     <link rel="icon" href="./public/img/transporta-favicon.ico" type="image/x-icon">
+    <link rel="manifest" href="./public/manifest.webmanifest">
     <link rel="stylesheet" href="./public/css/index.css">
     <title>Transporta — o transporte certo para cada necessidade</title>
 </head>
@@ -37,7 +38,8 @@
                 </p>
                 <div class="destaque-acoes">
                     <a class="botao" href="./cadastrar-se.php">Começar agora <span aria-hidden="true">↗</span></a>
-                    <a class="link-servicos" href="#servicos">Conhecer os serviços <span aria-hidden="true">↓</span></a>
+                    <a class="link-servicos" href="#" id="instalar" hidden> Instalar como App <span aria-hidden="true">-></span></a>
+                    <a class="link-servicos" href="#servicos" id="link_servicos" > Nossos serviços <span aria-hidden="true">↓</span></a>
                 </div>
                 <p class="nota-destaque">Crie a sua conta e escolha o serviço de que precisa.</p>
             </div>
@@ -110,15 +112,24 @@
             <ol class="passos">
                 <li>
                     <span class="passo-numero">01</span>
-                    <div><h3>Escolha o serviço</h3><p>Selecione reboque, autocarro ou transporte de materiais.</p></div>
+                    <div>
+                        <h3>Escolha o serviço</h3>
+                        <p>Selecione reboque, autocarro ou transporte de materiais.</p>
+                    </div>
                 </li>
                 <li>
                     <span class="passo-numero">02</span>
-                    <div><h3>Conte-nos os detalhes</h3><p>Indique o percurso, a data e as informações importantes para o seu pedido.</p></div>
+                    <div>
+                        <h3>Conte-nos os detalhes</h3>
+                        <p>Indique o percurso, a data e as informações importantes para o seu pedido.</p>
+                    </div>
                 </li>
                 <li>
                     <span class="passo-numero">03</span>
-                    <div><h3>Acompanhe o pedido</h3><p>O serviço fica confirmado quando um motorista elegível o aceitar. A localização depende da disponibilidade.</p></div>
+                    <div>
+                        <h3>Acompanhe o pedido</h3>
+                        <p>O serviço fica confirmado quando um motorista elegível o aceitar. A localização depende da disponibilidade.</p>
+                    </div>
                 </li>
             </ol>
         </section>
@@ -142,6 +153,28 @@
         <div class="rodape-links"><a href="./login.php">Login</a><a href="./cadastrar-se.php">Criar conta</a></div>
     </footer>
     <script src="./public/js/index.js?v=<?= filemtime(__DIR__ . '/public/js/index.js') ?>" defer></script>
+
+    <script>
+        let pedidoInstalacao;
+
+        window.addEventListener("beforeinstallprompt", (evento) => {
+            evento.preventDefault();
+            pedidoInstalacao = evento;
+            document.getElementById("instalar").hidden = false;
+            document.getElementById("link_servicos").hidden = true;
+        });
+
+        document.getElementById("instalar").addEventListener("click", async () => {
+            if (!pedidoInstalacao) return;
+
+            pedidoInstalacao.prompt();
+            await pedidoInstalacao.userChoice;
+            pedidoInstalacao = null;
+            document.getElementById("instalar").hidden = true;
+            document.getElementById("link_servicos").hidden = false;
+
+        });
+    </script>
 </body>
 
 </html>
