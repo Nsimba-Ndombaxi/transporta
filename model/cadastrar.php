@@ -81,6 +81,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					'senha_hash' => password_hash($senha, PASSWORD_DEFAULT),
 				]);
 
+				if ($inserirCliente->rowCount() !== 1) {
+					throw new RuntimeException('Não foi possível confirmar a criação da conta.');
+				}
+
+				require_once __DIR__ . '/../vendor/autoload.php';
+
+				$dotenv = Dotenv\Dotenv::createImmutable(__DIR__);
+				$dotenv->load();
+
+				require_once __DIR__ . '/../service/EmailSender.php';
+
+				$emails = new EmailSender();
+
+				$enviado = $emails->enviar(
+					$dadosCadastro['email'],
+					$dadosCadastro['nome_completo'],
+					'Confirmação do cadastro',
+					'<h1>Ola,' . $dadosCadastro['nome_completo'] . '!</h1><p>Seu cadastro foi feito com sucesso, pode acessar a plataforma atraves do link https://transporta.site.je/.</p>'
+				);
+
+
 				$_SESSION['cadastro_sucesso'] = 'Conta criada com sucesso. Já pode iniciar sessão.';
 				unset($_SESSION['csrf_cadastro']);
 				header('Location: ./cadastrar-se.php');

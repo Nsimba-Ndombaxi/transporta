@@ -1,7 +1,9 @@
 <?php
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
+
 
 if (empty($_SESSION['csrf_home'])) {
     $_SESSION['csrf_home'] = bin2hex(random_bytes(32));
