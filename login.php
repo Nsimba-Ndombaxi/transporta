@@ -70,6 +70,7 @@ unset($_SESSION['erro_login']);
                 </form>
 
                 <p class="login-registo">Ainda não tem uma conta? <a href="./cadastrar-se.php">Criar conta</a></p>
+                <p class="login-registo"><a href="./administrador.php">Acesso administrativo</a></p>
             </div>
         </section>
         <section class="login-mapa" aria-labelledby="titulo-mapa">

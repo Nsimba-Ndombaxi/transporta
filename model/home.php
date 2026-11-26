@@ -64,6 +64,8 @@ function criarTabelaPedidos(PDO $pdo): void
     );
 }
 
+require_once __DIR__ . '/admin.php';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'], $_POST['senha'])) {
     if (!hash_equals($_SESSION['csrf_home'], valorPostHome('csrf_token'))) {
         $_SESSION['erro_login'] = 'A sessão expirou. Atualize a página e tente novamente.';
@@ -77,14 +79,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'], $_POST['senh
     try {
         require_once __DIR__ . '/conexao.php';
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        criarEstruturaAdministrativa($pdo);
+
+        if (tentarLoginAdministrador($pdo, $email, $senha)) {
+            header('Location: ./administrador.php');
+            exit;
+        }
+
         $consultaCliente = $pdo->prepare(
-            'SELECT id, nome_completo, senha_hash FROM clientes WHERE email = :email LIMIT 1'
+            'SELECT id, nome_completo, senha_hash, bloqueado FROM clientes WHERE email = :email LIMIT 1'
         );
         $consultaCliente->execute(['email' => $email]);
         $cliente = $consultaCliente->fetch(PDO::FETCH_ASSOC);
 
-        if (!$cliente || !password_verify($senha, $cliente['senha_hash'])) {
-            $_SESSION['erro_login'] = 'E-mail ou senha inválidos.';
+        if (!$cliente || (int) ($cliente['bloqueado'] ?? 0) === 1 || !password_verify($senha, $cliente['senha_hash'])) {
+            $_SESSION['erro_login'] = 'E-mail ou senha inválidos, ou conta bloqueada.';
             header('Location: ./login.php');
             exit;
         }
