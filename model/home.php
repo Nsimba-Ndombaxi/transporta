@@ -1,7 +1,6 @@
 <?php
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
+require_once __DIR__ . '/sessao.php';
+iniciarSessaoSegura();
 
 if (empty($_SESSION['csrf_home'])) {
     $_SESSION['csrf_home'] = bin2hex(random_bytes(32));
@@ -37,6 +36,17 @@ function valorPostHome(string $campo): string
 function estadoPedidoAceite(string $estado): bool
 {
     return in_array($estado, ['aceite', 'a_caminho', 'no_local', 'em_curso'], true);
+}
+
+function clienteEstaAtivo(PDO $pdo, int $clienteId): bool
+{
+    $consulta = $pdo->prepare(
+        'SELECT bloqueado FROM clientes WHERE id = :id LIMIT 1'
+    );
+    $consulta->execute(['id' => $clienteId]);
+    $cliente = $consulta->fetch(PDO::FETCH_ASSOC);
+
+    return $cliente !== false && (int) $cliente['bloqueado'] === 0;
 }
 
 function criarTabelaPedidos(PDO $pdo): void
@@ -102,11 +112,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'], $_POST['senh
         $_SESSION['cliente_id'] = (int) $cliente['id'];
         $_SESSION['cliente_nome'] = $cliente['nome_completo'];
         $_SESSION['csrf_home'] = bin2hex(random_bytes(32));
+        unset(
+            $_SESSION['administrador_id'],
+            $_SESSION['administrador_nome'],
+            $_SESSION['csrf_admin']
+        );
         header('Location: ./home.php');
         exit;
     } catch (PDOException $erro) {
         error_log($erro->getMessage());
         $_SESSION['erro_login'] = 'Não foi possível iniciar sessão agora. Tente novamente.';
+        header('Location: ./login.php');
+        exit;
+    }
+}
+
+if (!empty($_SESSION['administrador_id'])) {
+    unset($_SESSION['cliente_id'], $_SESSION['cliente_nome']);
+}
+
+if (!empty($_SESSION['cliente_id'])) {
+    try {
+        require_once __DIR__ . '/conexao.php';
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+        if (!clienteEstaAtivo($pdo, (int) $_SESSION['cliente_id'])) {
+            unset(
+                $_SESSION['cliente_id'],
+                $_SESSION['cliente_nome'],
+                $_SESSION['csrf_home']
+            );
+            session_regenerate_id(true);
+            $_SESSION['erro_login'] = 'A sua conta não está disponível. Inicie sessão com uma conta ativa.';
+            header('Location: ./login.php');
+            exit;
+        }
+    } catch (PDOException $erro) {
+        error_log($erro->getMessage());
+        $_SESSION['erro_login'] = 'Não foi possível verificar a sua sessão. Tente novamente.';
         header('Location: ./login.php');
         exit;
     }

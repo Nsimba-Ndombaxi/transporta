@@ -31,9 +31,12 @@
 
     <main id="conteudo">
         <section class="destaque" aria-labelledby="titulo-principal">
-            <div class="destaque-conteudo">
+            <div class="destaque-conteudo" data-revelar>
                 <p class="etiqueta"><span class="etiqueta-ponto" aria-hidden="true"></span> A caminho do que precisa</p>
                 <h1 id="titulo-principal">O transporte certo, <span>sem complicações.</span></h1>
+                <p class="frase-destaque" data-frase-destaque>
+                    <span class="frase-destaque-texto" data-frase-texto>Encontre o transporte certo para a sua viagem.</span>
+                </p>
                 <p class="destaque-descricao">
                     Do reboque a uma viagem de grupo, encontre uma solução de transporte adequada ao seu pedido.
                 </p>
@@ -52,7 +55,7 @@
 
         <section class="servicos secao" id="servicos" aria-labelledby="titulo-servicos">
             <div class="cabecalho-secao">
-                <div>
+                <div data-revelar>
                     <p class="sobretitulo">Encontre a sua solução</p>
                     <h2 id="titulo-servicos">Um serviço para cada caminho.</h2>
                 </div>
@@ -60,7 +63,7 @@
             </div>
 
             <div class="grelha-servicos">
-                <article class="cartao-servico">
+                <article class="cartao-servico" data-revelar>
                     <div class="icone-servico icone-reboque" aria-hidden="true">
                         <svg viewBox="0 0 48 48" fill="none">
                             <path d="M7 29h5l4-9h15l6 9h4a3 3 0 0 1 3 3v4H7v-7Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" />
@@ -74,7 +77,7 @@
                     <a href="./login.php" class="link-cartao">Pedir um reboque <span aria-hidden="true">↗</span></a>
                 </article>
 
-                <article class="cartao-servico">
+                <article class="cartao-servico" data-revelar>
                     <div class="icone-servico icone-autocarro" aria-hidden="true">
                         <svg viewBox="0 0 48 48" fill="none">
                             <path d="M11 8h26a4 4 0 0 1 4 4v25H7V12a4 4 0 0 1 4-4Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" />
@@ -88,7 +91,7 @@
                     <a href="./login.php" class="link-cartao">Planear uma viagem <span aria-hidden="true">↗</span></a>
                 </article>
 
-                <article class="cartao-servico">
+                <article class="cartao-servico" data-revelar>
                     <div class="icone-servico icone-materiais" aria-hidden="true">
                         <svg viewBox="0 0 48 48" fill="none">
                             <path d="M7 17 24 8l17 9v20H7V17Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" />
@@ -104,30 +107,30 @@
         </section>
 
         <section class="como-funciona" aria-labelledby="titulo-como-funciona">
-            <div class="como-funciona-intro">
+            <div class="como-funciona-intro" data-revelar>
                 <p class="sobretitulo">Simples desde o início</p>
                 <h2 id="titulo-como-funciona">Do pedido ao destino, passo a passo.</h2>
                 <p>Partilhe os detalhes do seu transporte e acompanhe o estado do pedido na plataforma.</p>
                 <a class="link-como-funciona" href="./cadastrar-se.php">Criar a minha conta <span aria-hidden="true">↗</span></a>
             </div>
             <ol class="passos">
-                <li>
+                <li data-revelar>
                     <span class="passo-numero">01</span>
                     <div>
                         <h3>Escolha o serviço</h3>
                         <p>Selecione reboque, autocarro ou transporte de materiais.</p>
                     </div>
                 </li>
-                <li>
+                <li data-revelar>
                     <span class="passo-numero">02</span>
                     <div>
                         <h3>Conte-nos os detalhes</h3>
                         <p>Indique o percurso, a data e as informações importantes para o seu pedido.</p>
                     </div>
                 </li>
-                <li>
+                <li data-revelar>
                     <span class="passo-numero">03</span>
-                    <div>
+                    <div data-revelar>
                         <h3>Acompanhe o pedido</h3>
                         <p>O serviço fica confirmado quando um motorista elegível o aceitar. A localização depende da disponibilidade.</p>
                     </div>
@@ -141,7 +144,7 @@
                 <h2 id="titulo-chamada">Pronto para seguir caminho?</h2>
                 <p>Crie a sua conta e escolha o transporte de que precisa.</p>
             </div>
-            <a class="botao botao-claro" href="./cadastrar-se.php">Começar agora <span aria-hidden="true">↗</span></a>
+            <a class="botao botao-claro" href="./cadastrar-se.php" data-revelar>Começar agora <span aria-hidden="true">↗</span></a>
         </section>
     </main>
 

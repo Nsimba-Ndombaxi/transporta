@@ -97,6 +97,7 @@ input:focus-visible {
 
 .link-conta span {
   color: var(--login-vermelho);
+  transition: transform 180ms var(--login-curva);
 }
 
 .login-layout {
@@ -121,6 +122,42 @@ input:focus-visible {
 .login-conteudo {
   width: min(100%, 410px);
   animation: login-entrada 420ms var(--login-curva) both;
+}
+
+.login-conteudo > .login-etiqueta {
+  animation: login-elemento-entrada 420ms var(--login-curva) 60ms both;
+}
+
+.login-conteudo > h1 {
+  animation: login-elemento-entrada 420ms var(--login-curva) 110ms both;
+}
+
+.login-conteudo > .login-introducao {
+  animation: login-elemento-entrada 420ms var(--login-curva) 160ms both;
+}
+
+.login-form > .login-campo {
+  animation: login-elemento-entrada 420ms var(--login-curva) 220ms both;
+}
+
+.login-form > .login-campo + .login-campo {
+  animation-delay: 280ms;
+}
+
+.login-form > .login-opcoes {
+  animation: login-elemento-entrada 420ms var(--login-curva) 340ms both;
+}
+
+.login-form > .login-botao {
+  animation: login-elemento-entrada 420ms var(--login-curva) 400ms both;
+}
+
+.login-conteudo > .login-registo {
+  animation: login-elemento-entrada 420ms var(--login-curva) 460ms both;
+}
+
+.login-conteudo > .login-registo + .login-registo {
+  animation-delay: 520ms;
 }
 
 .login-etiqueta {
@@ -158,6 +195,7 @@ input:focus-visible {
   color: #9c2633;
   font-size: 15px;
   line-height: 1.35;
+  animation: login-alerta-entrada 300ms var(--login-curva) both;
 }
 
 .login-campo {
@@ -251,6 +289,7 @@ input:focus-visible {
 
 .login-botao span {
   font-size: 20px;
+  transition: transform 180ms var(--login-curva);
 }
 
 .login-botao:active {
@@ -286,6 +325,7 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  animation: login-elemento-entrada 460ms var(--login-curva) 180ms both;
 }
 
 .mapa-introducao .login-etiqueta {
@@ -327,6 +367,7 @@ input:focus-visible {
 #localizar-me span {
   font-size: 20px;
   line-height: 1;
+  transition: transform 180ms var(--login-curva);
 }
 
 #localizar-me:active {
@@ -351,6 +392,7 @@ input:focus-visible {
   border-radius: 10px;
   background: #f3f9fa;
   box-shadow: 0 12px 32px rgb(22 45 58 / 10%);
+  animation: mapa-entrada 620ms var(--login-curva) 260ms both;
 }
 
 .leaflet-control-zoom a {
@@ -398,6 +440,21 @@ input:focus-visible {
   to { transform: translateY(0); opacity: 1; }
 }
 
+@keyframes login-elemento-entrada {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes login-alerta-entrada {
+  from { transform: translateY(-4px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes mapa-entrada {
+  from { transform: translateY(12px) scale(0.99); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .link-conta:hover,
   .login-rotulo-senha a:hover,
@@ -412,6 +469,15 @@ input:focus-visible {
 
   .login-botao:hover {
     box-shadow: 0 11px 22px rgb(215 46 63 / 23%);
+  }
+
+  .login-botao:hover span,
+  .link-conta:hover span {
+    transform: translate(2px, -2px);
+  }
+
+  #localizar-me:hover span {
+    transform: rotate(35deg);
   }
 }
 

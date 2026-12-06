@@ -1,6 +1,11 @@
 <?php
-if (session_status() !== PHP_SESSION_ACTIVE) {
-	session_start();
+require_once __DIR__ . '/sessao.php';
+iniciarSessaoSegura();
+
+function valorPostCadastro(string $campo): string
+{
+	$valor = $_POST[$campo] ?? '';
+	return is_string($valor) || is_numeric($valor) ? (string) $valor : '';
 }
 
 $errosCadastro = [];
@@ -17,14 +22,15 @@ if (empty($_SESSION['csrf_cadastro'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-	$dadosCadastro['nome_completo'] = preg_replace('/\s+/u', ' ', trim((string) ($_POST['nome_completo'] ?? '')));
-	$dadosCadastro['email'] = mb_strtolower(trim((string) ($_POST['email'] ?? '')), 'UTF-8');
-	$telefoneOriginal = trim((string) ($_POST['telefone'] ?? ''));
+	$dadosCadastro['nome_completo'] = preg_replace('/\s+/u', ' ', trim(valorPostCadastro('nome_completo')));
+	$dadosCadastro['email'] = mb_strtolower(trim(valorPostCadastro('email')), 'UTF-8');
+	$telefoneOriginal = trim(valorPostCadastro('telefone'));
 	$dadosCadastro['telefone'] = preg_replace('/[^0-9+]/', '', $telefoneOriginal);
-	$senha = (string) ($_POST['senha'] ?? '');
-	$confirmacaoSenha = (string) ($_POST['confirmar_senha'] ?? '');
+	$senha = valorPostCadastro('senha');
+	$confirmacaoSenha = valorPostCadastro('confirmar_senha');
+	$tokenRecebido = valorPostCadastro('csrf_token');
 
-	if (!hash_equals($_SESSION['csrf_cadastro'], (string) ($_POST['csrf_token'] ?? ''))) {
+	if (!hash_equals($_SESSION['csrf_cadastro'], $tokenRecebido)) {
 		$errosCadastro['geral'] = 'A sessão expirou. Atualize a página e tente novamente.';
 	}
 
@@ -59,6 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					email VARCHAR(254) NOT NULL,
 					telefone VARCHAR(16) NOT NULL,
 					senha_hash VARCHAR(255) NOT NULL,
+					bloqueado TINYINT(1) NOT NULL DEFAULT 0,
 					criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 					UNIQUE KEY uq_clientes_email (email)
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
@@ -85,20 +92,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					throw new RuntimeException('Não foi possível confirmar a criação da conta.');
 				}
 
-				require_once __DIR__ . '/../vendor/autoload.php';
-
-				$dotenv = Dotenv\Dotenv::createImmutable(__DIR__);
-				$dotenv->load();
-
 				require_once __DIR__ . '/../service/EmailSender.php';
 
 				$emails = new EmailSender();
 
-				$enviado = $emails->enviar(
+				$nomeEmail = htmlspecialchars($dadosCadastro['nome_completo'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+				$emails->enviar(
 					$dadosCadastro['email'],
 					$dadosCadastro['nome_completo'],
 					'Confirmação do cadastro',
-					'<h1>Ola,' . $dadosCadastro['nome_completo'] . '!</h1><p>Seu cadastro foi feito com sucesso, pode acessar a plataforma atraves do link https://transporta.site.je/.</p>'
+					'<h1>Ola, ' . $nomeEmail . '!</h1><p>Seu cadastro foi feito com sucesso, pode acessar a plataforma atraves do link https://transporta.site.je/.</p>'
 				);
 
 

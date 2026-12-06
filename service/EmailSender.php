@@ -5,6 +5,8 @@ declare(strict_types=1);
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
+require_once dirname(__DIR__) . '/vendor/autoload.php';
+
 final class EmailSender
 {
     public function enviar(
@@ -17,8 +19,7 @@ final class EmailSender
 
         try {
             $mail->isSMTP();
-            $mail->SMTPDebug = 2;
-            $mail->Debugoutput = 'html';
+            $mail->SMTPDebug = 0;
             $mail->Host       = $_ENV['SMTP_HOST'];
             $mail->SMTPAuth   = true;
             $mail->Username   = $_ENV['SMTP_USERNAME'];
@@ -46,7 +47,7 @@ final class EmailSender
 
             return $mail->send();
         } catch (Exception $e) {
-            echo 'Erro ao enviar: ' . $mail->ErrorInfo;
+            error_log('Falha ao enviar e-mail: ' . $e->getMessage());
             return false;
         }
     }

@@ -7,6 +7,9 @@ $pdo = null;
 $bancoDisponivel = false;
 try {
     require_once __DIR__ . '/model/conexao.php';
+    if (!($pdo instanceof PDO)) {
+        throw new PDOException('A conexão com a base de dados não foi inicializada.');
+    }
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     criarEstruturaAdministrativa($pdo);
     $bancoDisponivel = true;
@@ -39,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $acao = valorPostAdministracao('acao');
-    if (!$bancoDisponivel && $acao !== 'sair') {
+    if (!($pdo instanceof PDO) && $acao !== 'sair') {
         $_SESSION['erro_admin'] = 'A base de dados está indisponível. Tente novamente mais tarde.';
         header('Location: ./administrador.php?secao=' . urlencode($secao));
         exit;
@@ -47,7 +50,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         if ($acao === 'sair') {
-            unset($_SESSION['administrador_id'], $_SESSION['administrador_nome']);
+            unset(
+                $_SESSION['administrador_id'],
+                $_SESSION['administrador_nome'],
+                $_SESSION['cliente_id'],
+                $_SESSION['cliente_nome'],
+                $_SESSION['csrf_admin'],
+                $_SESSION['csrf_home']
+            );
             session_regenerate_id(true);
             header('Location: ./login.php');
             exit;
@@ -71,9 +81,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $senha = valorPostAdministracao('senha');
             $disponibilidade = valorPostAdministracao('disponibilidade');
             if (mb_strlen($nome) < 3 || mb_strlen($nome) > 120) throw new InvalidArgumentException('Informe um nome válido para o motorista.');
-            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Informe um e-mail válido.');
+            if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Informe um e-mail válido.');
             if (!preg_match('/^\+?[0-9]{7,15}$/D', $telefone)) throw new InvalidArgumentException('Informe um telefone válido.');
-            if (strlen($senha) < 8) throw new InvalidArgumentException('A senha deve ter pelo menos 8 caracteres.');
+            if (strlen($senha) < 8 || strlen($senha) > 72) throw new InvalidArgumentException('A senha deve ter entre 8 e 72 bytes.');
             if (!in_array($disponibilidade, ['disponivel', 'em_servico', 'indisponivel'], true)) throw new InvalidArgumentException('Disponibilidade inválida.');
 
             $consulta = $pdo->prepare('INSERT INTO motoristas (nome, email, telefone, senha_hash, disponibilidade) VALUES (:nome, :email, :telefone, :senha, :disponibilidade)');
@@ -93,7 +103,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $email = mb_strtolower(trim(valorPostAdministracao('email')), 'UTF-8');
             $telefone = preg_replace('/[^0-9+]/', '', trim(valorPostAdministracao('telefone')));
             $disponibilidade = valorPostAdministracao('disponibilidade');
-            if (!$id || mb_strlen($nome) < 3 || !filter_var($email, FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Dados do motorista inválidos.');
+            if (
+                !$id
+                || mb_strlen($nome) < 3
+                || mb_strlen($nome) > 120
+                || strlen($email) > 254
+                || !filter_var($email, FILTER_VALIDATE_EMAIL)
+                || !preg_match('/^\+?[0-9]{7,15}$/D', $telefone)
+            ) throw new InvalidArgumentException('Dados do motorista inválidos.');
             if (!in_array($disponibilidade, ['disponivel', 'em_servico', 'indisponivel'], true)) throw new InvalidArgumentException('Disponibilidade inválida.');
             $consulta = $pdo->prepare('UPDATE motoristas SET nome = :nome, email = :email, telefone = :telefone, disponibilidade = :disponibilidade WHERE id = :id');
             $consulta->execute(['nome' => $nome, 'email' => $email, 'telefone' => $telefone, 'disponibilidade' => $disponibilidade, 'id' => $id]);
@@ -115,10 +132,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $matricula = mb_strtoupper(trim(valorPostAdministracao('matricula')), 'UTF-8');
             $capacidade = trim(valorPostAdministracao('capacidade'));
             $caracteristicas = trim(valorPostAdministracao('caracteristicas'));
+            $motorista = validarMotoristaAtivoAdministracao($pdo, filter_input(INPUT_POST, 'motorista_id', FILTER_VALIDATE_INT));
             if (!in_array($tipo, ['reboque', 'autocarro', 'materiais'], true)) throw new InvalidArgumentException('Tipo de viatura inválido.');
-            if ($matricula === '' || mb_strlen($matricula) > 30 || $capacidade === '') throw new InvalidArgumentException('Informe matrícula e capacidade válidas.');
+            if ($matricula === '' || mb_strlen($matricula) > 30 || $capacidade === '' || mb_strlen($capacidade) > 120 || mb_strlen($caracteristicas) > 1000) throw new InvalidArgumentException('Informe matrícula, capacidade e características válidas.');
             $consulta = $pdo->prepare('INSERT INTO viaturas (motorista_id, tipo, matricula, capacidade, caracteristicas) VALUES (:motorista, :tipo, :matricula, :capacidade, :caracteristicas)');
-            $consulta->execute(['motorista' => $motorista ?: null, 'tipo' => $tipo, 'matricula' => $matricula, 'capacidade' => $capacidade, 'caracteristicas' => $caracteristicas]);
+            $consulta->execute(['motorista' => $motorista, 'tipo' => $tipo, 'matricula' => $matricula, 'capacidade' => $capacidade, 'caracteristicas' => $caracteristicas]);
             $_SESSION['mensagem_admin'] = 'Viatura criada.';
         }
 
@@ -129,9 +147,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $matricula = mb_strtoupper(trim(valorPostAdministracao('matricula')), 'UTF-8');
             $capacidade = trim(valorPostAdministracao('capacidade'));
             $caracteristicas = trim(valorPostAdministracao('caracteristicas'));
-            if (!$id || $matricula === '' || $capacidade === '') throw new InvalidArgumentException('Dados da viatura inválidos.');
+            $motorista = validarMotoristaAtivoAdministracao($pdo, filter_input(INPUT_POST, 'motorista_id', FILTER_VALIDATE_INT));
+            if (
+                !$id
+                || !in_array($tipo, ['reboque', 'autocarro', 'materiais'], true)
+                || $matricula === ''
+                || mb_strlen($matricula) > 30
+                || $capacidade === ''
+                || mb_strlen($capacidade) > 120
+                || mb_strlen($caracteristicas) > 1000
+            ) throw new InvalidArgumentException('Dados da viatura inválidos.');
             $consulta = $pdo->prepare('UPDATE viaturas SET motorista_id = :motorista, tipo = :tipo, matricula = :matricula, capacidade = :capacidade, caracteristicas = :caracteristicas WHERE id = :id');
-            $consulta->execute(['motorista' => $motorista ?: null, 'tipo' => $tipo, 'matricula' => $matricula, 'capacidade' => $capacidade, 'caracteristicas' => $caracteristicas, 'id' => $id]);
+            $consulta->execute(['motorista' => $motorista, 'tipo' => $tipo, 'matricula' => $matricula, 'capacidade' => $capacidade, 'caracteristicas' => $caracteristicas, 'id' => $id]);
             $_SESSION['mensagem_admin'] = 'Viatura atualizada.';
         }
 
@@ -148,10 +175,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             $estado = valorPostAdministracao('estado');
             $estados = ['pendente', 'a_procurar_motorista', 'aceite', 'a_caminho', 'no_local', 'em_curso', 'concluido', 'cancelado', 'sem_motorista'];
-            $motorista = filter_input(INPUT_POST, 'motorista_id', FILTER_VALIDATE_INT);
+            $motorista = validarMotoristaAtivoAdministracao($pdo, filter_input(INPUT_POST, 'motorista_id', FILTER_VALIDATE_INT));
             $valor = valorPostAdministracao('valor_estimado');
             $valorEstimado = $valor === '' ? null : filter_var($valor, FILTER_VALIDATE_FLOAT);
-            if (!$id || !in_array($estado, $estados, true) || $valorEstimado === false) throw new InvalidArgumentException('Dados do pedido inválidos.');
+            if (
+                !$id
+                || !in_array($estado, $estados, true)
+                || $valorEstimado === false
+                || ($valorEstimado !== null && (!is_finite((float) $valorEstimado) || (float) $valorEstimado < 0))
+            ) throw new InvalidArgumentException('Dados do pedido inválidos.');
             $consulta = $pdo->prepare('UPDATE pedidos SET estado = :estado, motorista_id = :motorista, valor_estimado = :valor, aceite_em = CASE WHEN :estado IN ("aceite", "a_caminho", "no_local", "em_curso", "concluido") THEN COALESCE(aceite_em, NOW()) ELSE aceite_em END WHERE id = :id');
             $consulta->execute(['estado' => $estado, 'motorista' => $motorista ?: null, 'valor' => $valorEstimado, 'id' => $id]);
             $_SESSION['mensagem_admin'] = 'Pedido atualizado.';
@@ -162,8 +194,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (PDOException $erroBanco) {
         error_log($erroBanco->getMessage());
         $_SESSION['erro_admin'] = 'Não foi possível concluir a ação. Verifique os dados e tente novamente.';
-    } catch (Throwable $erroAcao) {
+    } catch (InvalidArgumentException $erroAcao) {
         $_SESSION['erro_admin'] = $erroAcao->getMessage();
+    } catch (Throwable $erroAcao) {
+        error_log($erroAcao->getMessage());
+        $_SESSION['erro_admin'] = 'Não foi possível concluir a ação. Tente novamente.';
     }
 
     header('Location: ./administrador.php?secao=' . urlencode($secao));
@@ -235,7 +270,7 @@ $temMotoristas = false;
 $temValoresEstimados = false;
 $erroDadosPainel = false;
 
-if ($bancoDisponivel) {
+if ($bancoDisponivel && $pdo instanceof PDO) {
     try {
         $resumoPedidos = $pdo->query(
             'SELECT estado, COUNT(*) total FROM pedidos GROUP BY estado'
@@ -271,7 +306,7 @@ if ($bancoDisponivel) {
         }
 
         if ($secao === 'motoristas') {
-            $sql = 'SELECT * FROM motoristas WHERE 1=1';
+            $sql = 'SELECT id, nome, email, telefone, disponibilidade, estado, criado_em FROM motoristas WHERE 1=1';
             $parametros = [];
             if ($pesquisa !== '') {
                 $sql .= ' AND (nome LIKE :pesquisa OR email LIKE :pesquisa OR telefone LIKE :pesquisa)';
@@ -305,7 +340,9 @@ if ($bancoDisponivel) {
         }
 
         if ($secao === 'pedidos') {
-            $sql = 'SELECT p.*, c.nome_completo, m.nome AS motorista_nome
+            $sql = 'SELECT p.id, p.servico, p.estado, p.motorista_id, p.origem, p.destino,
+                           p.data_hora, p.detalhes, p.valor_estimado, c.nome_completo,
+                           m.nome AS motorista_nome
                     FROM pedidos p
                     JOIN clientes c ON c.id = p.cliente_id
                     LEFT JOIN motoristas m ON m.id = p.motorista_id

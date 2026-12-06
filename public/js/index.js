@@ -1,4 +1,116 @@
 (() => {
+  const prefereMovimentoReduzido = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  );
+
+  function iniciarRevelacoes() {
+    if (
+      prefereMovimentoReduzido.matches ||
+      !("IntersectionObserver" in window)
+    ) {
+      return;
+    }
+
+    const elementos = Array.from(document.querySelectorAll("[data-revelar]"));
+
+    if (!elementos.length) {
+      return;
+    }
+
+    const observador = new IntersectionObserver(
+      (entradas, instancia) => {
+        entradas.forEach((entrada) => {
+          if (entrada.isIntersecting) {
+            entrada.target.classList.add("revelado");
+            instancia.unobserve(entrada.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -32px 0px" }
+    );
+
+    elementos.forEach((elemento) => observador.observe(elemento));
+    document.documentElement.classList.add("revelacao-ativa");
+  }
+
+  iniciarRevelacoes();
+
+  function iniciarAnimacaoEscrita() {
+    const contentor = document.querySelector("[data-frase-destaque]");
+    const texto = contentor?.querySelector("[data-frase-texto]");
+
+    if (!contentor || !texto) {
+      return;
+    }
+
+    const frases = [
+      "Encontre o transporte certo para a sua viagem.",
+      "Reboque seguro quando o seu veículo precisar.",
+      "Aluguer de autocarro para viagens e eventos.",
+      "Transporte de materiais com mais comodidade.",
+    ];
+    let indiceFrase = 0;
+    let temporizador;
+
+    function atualizarAnimacao() {
+      window.clearTimeout(temporizador);
+
+      if (prefereMovimentoReduzido.matches) {
+        contentor.classList.remove("animacao-escrita-ativa", "a-desaparecer");
+        texto.textContent = frases[0];
+        return;
+      }
+
+      contentor.classList.add("animacao-escrita-ativa");
+      indiceFrase = 0;
+      escreverFrase();
+    }
+
+    function desaparecerFrase() {
+      contentor.classList.add("a-desaparecer");
+      temporizador = window.setTimeout(() => {
+        indiceFrase = (indiceFrase + 1) % frases.length;
+        escreverFrase();
+      }, 360);
+    }
+
+    function escreverFrase() {
+      const frase = frases[indiceFrase];
+      let indiceCaractere = 0;
+
+      contentor.classList.remove("a-desaparecer");
+      texto.textContent = "";
+
+      function escreverCaractere() {
+        if (prefereMovimentoReduzido.matches) {
+          atualizarAnimacao();
+          return;
+        }
+
+        texto.textContent = frase.slice(0, indiceCaractere + 1);
+        indiceCaractere += 1;
+
+        if (indiceCaractere < frase.length) {
+          temporizador = window.setTimeout(escreverCaractere, 38);
+        } else {
+          temporizador = window.setTimeout(desaparecerFrase, 2500);
+        }
+      }
+
+      escreverCaractere();
+    }
+
+    atualizarAnimacao();
+
+    if (prefereMovimentoReduzido.addEventListener) {
+      prefereMovimentoReduzido.addEventListener("change", atualizarAnimacao);
+    } else {
+      prefereMovimentoReduzido.addListener(atualizarAnimacao);
+    }
+  }
+
+  iniciarAnimacaoEscrita();
+
   const tela = document.getElementById("animacao-percurso");
 
   if (!tela) {
@@ -12,13 +124,28 @@
   }
 
   const contentor = tela.parentElement;
-  const prefereMovimentoReduzido = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  );
   const veiculos = [
-    { tipo: "reboque", cor: "#d72e3f", progresso: 0.18, faixa: -13 },
-    { tipo: "autocarro", cor: "#557c64", progresso: 0.52, faixa: 0 },
-    { tipo: "carga", cor: "#b88747", progresso: 0.84, faixa: 13 },
+    {
+      tipo: "reboque",
+      cor: "#d72e3f",
+      progresso: 0.18,
+      faixa: -13,
+      duracao: 39000,
+    },
+    {
+      tipo: "autocarro",
+      cor: "#557c64",
+      progresso: 0.52,
+      faixa: 0,
+      duracao: 46000,
+    },
+    {
+      tipo: "carga",
+      cor: "#b88747",
+      progresso: 0.84,
+      faixa: 13,
+      duracao: 42000,
+    },
   ];
 
   let largura = 0;
@@ -83,6 +210,24 @@
     ];
   }
 
+  function ajustarPercursoHorizontal(percurso) {
+    const fatorHorizontal = largura < 700 ? 0.62 : 0.92;
+    const deslocamentoHorizontal =
+      largura * (largura < 700 ? 0.12 : -0.02);
+    const ajustarPonto = (ponto) => {
+      ponto.x = ponto.x * fatorHorizontal + deslocamentoHorizontal;
+    };
+
+    ajustarPonto(percurso.inicio);
+    percurso.curvas.forEach((curva) => {
+      ajustarPonto(curva.controlo1);
+      ajustarPonto(curva.controlo2);
+      ajustarPonto(curva.fim);
+    });
+
+    return percurso;
+  }
+
   function desenharCurva(percurso) {
     contexto.beginPath();
     contexto.moveTo(percurso.inicio.x, percurso.inicio.y);
@@ -99,34 +244,71 @@
     });
   }
 
+  function prepararPercurso(percurso) {
+    const amostras = [];
+    let distancia = 0;
+
+    percurso.curvas.forEach((curva, indiceCurva) => {
+      const inicio =
+        indiceCurva === 0
+          ? percurso.inicio
+          : percurso.curvas[indiceCurva - 1].fim;
+
+      for (let passo = indiceCurva === 0 ? 0 : 1; passo <= 32; passo += 1) {
+        const fracao = passo / 32;
+        const inversa = 1 - fracao;
+        const ponto = {
+          x:
+            inversa ** 3 * inicio.x +
+            3 * inversa ** 2 * fracao * curva.controlo1.x +
+            3 * inversa * fracao ** 2 * curva.controlo2.x +
+            fracao ** 3 * curva.fim.x,
+          y:
+            inversa ** 3 * inicio.y +
+            3 * inversa ** 2 * fracao * curva.controlo1.y +
+            3 * inversa * fracao ** 2 * curva.controlo2.y +
+            fracao ** 3 * curva.fim.y,
+        };
+        const anterior = amostras[amostras.length - 1];
+
+        if (anterior) {
+          distancia += Math.hypot(ponto.x - anterior.x, ponto.y - anterior.y);
+        }
+
+        amostras.push({ ...ponto, distancia });
+      }
+    });
+
+    return { ...percurso, amostras, comprimento: distancia };
+  }
+
   function obterPosicao(percurso, progresso, deslocamento) {
-    const numeroCurvas = percurso.curvas.length;
-    const posicaoCurva = progresso * numeroCurvas;
-    const indiceCurva = Math.min(Math.floor(posicaoCurva), numeroCurvas - 1);
-    const curva = percurso.curvas[indiceCurva];
-    const fracao = posicaoCurva - indiceCurva;
-    const inicio =
-      indiceCurva === 0 ? percurso.inicio : percurso.curvas[indiceCurva - 1].fim;
-    const inversa = 1 - fracao;
-    const x =
-      inversa ** 3 * inicio.x +
-      3 * inversa ** 2 * fracao * curva.controlo1.x +
-      3 * inversa * fracao ** 2 * curva.controlo2.x +
-      fracao ** 3 * curva.fim.x;
-    const y =
-      inversa ** 3 * inicio.y +
-      3 * inversa ** 2 * fracao * curva.controlo1.y +
-      3 * inversa * fracao ** 2 * curva.controlo2.y +
-      fracao ** 3 * curva.fim.y;
-    const dx =
-      3 * inversa ** 2 * (curva.controlo1.x - inicio.x) +
-      6 * inversa * fracao * (curva.controlo2.x - curva.controlo1.x) +
-      3 * fracao ** 2 * (curva.fim.x - curva.controlo2.x);
-    const dy =
-      3 * inversa ** 2 * (curva.controlo1.y - inicio.y) +
-      6 * inversa * fracao * (curva.controlo2.y - curva.controlo1.y) +
-      3 * fracao ** 2 * (curva.fim.y - curva.controlo2.y);
+    const distanciaAlvo = progresso * percurso.comprimento;
+    let inicioAmostra = 0;
+    let fimAmostra = percurso.amostras.length - 1;
+
+    while (inicioAmostra < fimAmostra) {
+      const meio = Math.floor((inicioAmostra + fimAmostra) / 2);
+
+      if (percurso.amostras[meio].distancia < distanciaAlvo) {
+        inicioAmostra = meio + 1;
+      } else {
+        fimAmostra = meio;
+      }
+    }
+
+    const amostraFinal = percurso.amostras[inicioAmostra];
+    const amostraInicial =
+      percurso.amostras[Math.max(0, inicioAmostra - 1)];
+    const intervalo =
+      amostraFinal.distancia - amostraInicial.distancia || 1;
+    const fracao =
+      (distanciaAlvo - amostraInicial.distancia) / intervalo;
+    const dx = amostraFinal.x - amostraInicial.x;
+    const dy = amostraFinal.y - amostraInicial.y;
     const comprimento = Math.hypot(dx, dy) || 1;
+    const x = amostraInicial.x + dx * fracao;
+    const y = amostraInicial.y + dy * fracao;
 
     return {
       x: x - (dy / comprimento) * deslocamento,
@@ -252,11 +434,18 @@
   }
 
   function desenharVeiculo(veiculo, percurso, progresso) {
-    const posicao = obterPosicao(percurso, progresso, veiculo.faixa);
+    const ecrasPequeno = largura < 700;
+    const escalaVeiculo = ecrasPequeno ? 0.8 : 1;
+    const posicao = obterPosicao(
+      percurso,
+      progresso,
+      veiculo.faixa * (ecrasPequeno ? 0.7 : 1)
+    );
 
     contexto.save();
     contexto.translate(posicao.x, posicao.y);
     contexto.rotate(posicao.angulo);
+    contexto.scale(escalaVeiculo, escalaVeiculo);
     contexto.fillStyle = veiculo.cor;
     contexto.shadowColor = "rgb(22 45 58 / 16%)";
     contexto.shadowBlur = 7;
@@ -291,18 +480,18 @@
     }
 
     const ecrasPequeno = largura < 700;
-    const larguraEstrada = ecrasPequeno ? 43 : 66;
+    const larguraEstrada = ecrasPequeno ? 54 : 66;
 
     desenharCurva(percurso);
     contexto.lineCap = "round";
     contexto.lineJoin = "round";
-    contexto.strokeStyle = "rgb(226 227 221 / 65%)";
-    contexto.lineWidth = 2;
+    contexto.strokeStyle = "rgb(22 45 58 / 8%)";
+    contexto.lineWidth = larguraEstrada + 18;
     contexto.stroke();
 
     desenharCurva(percurso);
     contexto.strokeStyle = "#ffffff";
-    contexto.lineWidth = larguraEstrada + 12;
+    contexto.lineWidth = larguraEstrada + 10;
     contexto.stroke();
 
     const gradienteEstrada = contexto.createLinearGradient(
@@ -357,7 +546,9 @@
     largura = novaLargura;
     altura = novaAltura;
     escala = novaEscala;
-    percurso = criarPercursos()[0];
+    percurso = prepararPercurso(
+      ajustarPercursoHorizontal(criarPercursos()[0])
+    );
     tela.width = Math.round(largura * escala);
     tela.height = Math.round(altura * escala);
     contexto.setTransform(escala, 0, 0, escala, 0, 0);
@@ -472,10 +663,6 @@
     observadorTamanho = undefined;
     observadorVisibilidade = undefined;
   }
-
-  veiculos[0].duracao = 39000;
-  veiculos[1].duracao = 46000;
-  veiculos[2].duracao = 42000;
 
   iniciar();
   window.addEventListener("pagehide", limpar);

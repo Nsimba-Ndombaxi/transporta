@@ -1,7 +1,6 @@
 <?php
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
+require_once __DIR__ . '/sessao.php';
+iniciarSessaoSegura();
 
 function escaparAdministracao(string $valor): string
 {
@@ -14,6 +13,28 @@ function valorPostAdministracao(string $campo): string
     return is_string($valor) || is_numeric($valor) ? (string) $valor : '';
 }
 
+function validarMotoristaAtivoAdministracao(PDO $pdo, mixed $valor): ?int
+{
+    if ($valor === null || $valor === false || $valor === '') {
+        return null;
+    }
+
+    $id = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($id === false) {
+        throw new InvalidArgumentException('Motorista inválido.');
+    }
+
+    $consulta = $pdo->prepare(
+        'SELECT id FROM motoristas WHERE id = :id AND estado = :estado LIMIT 1'
+    );
+    $consulta->execute(['id' => $id, 'estado' => 'ativo']);
+    if (!$consulta->fetchColumn()) {
+        throw new InvalidArgumentException('Selecione um motorista ativo.');
+    }
+
+    return (int) $id;
+}
+
 function colunaExisteAdministracao(PDO $pdo, string $tabela, string $coluna): bool
 {
     $consulta = $pdo->prepare(
@@ -22,6 +43,82 @@ function colunaExisteAdministracao(PDO $pdo, string $tabela, string $coluna): bo
     );
     $consulta->execute(['tabela' => $tabela, 'coluna' => $coluna]);
     return (int) $consulta->fetchColumn() > 0;
+}
+
+function provisionarAdministradorInicial(PDO $pdo): void
+{
+    $nome = trim((string) ($_ENV['ADMIN_BOOTSTRAP_NAME'] ?? 'Administrador'));
+    $email = mb_strtolower(trim((string) ($_ENV['ADMIN_BOOTSTRAP_EMAIL'] ?? '')), 'UTF-8');
+    $senha = (string) ($_ENV['ADMIN_BOOTSTRAP_PASSWORD'] ?? '');
+
+    if ($email === '' && $senha === '') {
+        return;
+    }
+
+    if (
+        $nome === ''
+        || mb_strlen($nome, 'UTF-8') > 120
+        || strlen($email) > 254
+        || !filter_var($email, FILTER_VALIDATE_EMAIL)
+        || strlen($senha) < 12
+        || strlen($senha) > 72
+    ) {
+        error_log('Configuração de provisionamento administrativo inválida.');
+        return;
+    }
+
+    $administradores = (int) $pdo->query('SELECT COUNT(*) FROM administradores')->fetchColumn();
+    $senhaHash = password_hash($senha, PASSWORD_DEFAULT);
+
+    if ($administradores === 0) {
+        $inserir = $pdo->prepare(
+            'INSERT INTO administradores (nome, email, senha_hash)
+             VALUES (:nome, :email, :senha_hash)'
+        );
+        $inserir->execute([
+            'nome' => $nome,
+            'email' => $email,
+            'senha_hash' => $senhaHash,
+        ]);
+        return;
+    }
+
+    $buscarAdministradorPadrao = $pdo->prepare(
+        'SELECT id, senha_hash FROM administradores WHERE email = :email LIMIT 1'
+    );
+    $buscarAdministradorPadrao->execute(['email' => 'admin@gmail.com']);
+    $administradorPadrao = $buscarAdministradorPadrao->fetch(PDO::FETCH_ASSOC);
+
+    if (
+        !$administradorPadrao
+        || !password_verify('12345678', (string) $administradorPadrao['senha_hash'])
+    ) {
+        return;
+    }
+
+    $conflitoEmail = $pdo->prepare(
+        'SELECT id FROM administradores WHERE email = :email AND id <> :id LIMIT 1'
+    );
+    $conflitoEmail->execute([
+        'email' => $email,
+        'id' => (int) $administradorPadrao['id'],
+    ]);
+    if ($conflitoEmail->fetchColumn()) {
+        error_log('O e-mail de provisionamento já pertence a outro administrador.');
+        return;
+    }
+
+    $atualizar = $pdo->prepare(
+        'UPDATE administradores
+         SET nome = :nome, email = :email, senha_hash = :senha_hash
+         WHERE id = :id'
+    );
+    $atualizar->execute([
+        'nome' => $nome,
+        'email' => $email,
+        'senha_hash' => $senhaHash,
+        'id' => (int) $administradorPadrao['id'],
+    ]);
 }
 
 function criarEstruturaAdministrativa(PDO $pdo): void
@@ -111,13 +208,7 @@ function criarEstruturaAdministrativa(PDO $pdo): void
         $pdo->exec('ALTER TABLE pedidos ADD COLUMN aceite_em DATETIME NULL');
     }
 
-    $senhaAdministrador = password_hash('12345678', PASSWORD_DEFAULT);
-    $inserir = $pdo->prepare(
-        'INSERT INTO administradores (nome, email, senha_hash)
-         VALUES ("Administrador", "admin@gmail.com", :senha)
-         ON DUPLICATE KEY UPDATE nome = VALUES(nome), senha_hash = VALUES(senha_hash)'
-    );
-    $inserir->execute(['senha' => $senhaAdministrador]);
+    provisionarAdministradorInicial($pdo);
 }
 
 function exigirAdministrador(): void
@@ -127,6 +218,8 @@ function exigirAdministrador(): void
         header('Location: ./login.php');
         exit;
     }
+
+    unset($_SESSION['cliente_id'], $_SESSION['cliente_nome']);
 }
 
 function tentarLoginAdministrador(PDO $pdo, string $email, string $senha): bool
@@ -141,9 +234,18 @@ function tentarLoginAdministrador(PDO $pdo, string $email, string $senha): bool
         return false;
     }
 
+    if (hash_equals('12345678', $senha)) {
+        return false;
+    }
+
     session_regenerate_id(true);
     $_SESSION['administrador_id'] = (int) $administrador['id'];
     $_SESSION['administrador_nome'] = $administrador['nome'];
-    unset($_SESSION['cliente_id'], $_SESSION['cliente_nome']);
+    unset(
+        $_SESSION['cliente_id'],
+        $_SESSION['cliente_nome'],
+        $_SESSION['csrf_home'],
+        $_SESSION['csrf_admin']
+    );
     return true;
 }
