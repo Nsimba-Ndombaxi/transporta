@@ -62,9 +62,10 @@ $dadosMapa = [
             <form class="formulario-pedido" action="./home.php" method="post" id="formulario-pedido">
                 <input type="hidden" name="tipo_formulario" value="pedido">
                 <input type="hidden" name="csrf_token" value="<?= escaparHome($_SESSION['csrf_home']) ?>">
-                <input type="hidden" name="latitude_cliente" id="latitude-cliente" value="">
-                <input type="hidden" name="longitude_cliente" id="longitude-cliente" value="">
-                <input type="hidden" name="gps_autorizado" id="gps-autorizado" value="0">
+                <input type="hidden" name="origem_latitude" id="origem-latitude" value="">
+                <input type="hidden" name="origem_longitude" id="origem-longitude" value="">
+                <input type="hidden" name="destino_latitude" id="destino-latitude" value="">
+                <input type="hidden" name="destino_longitude" id="destino-longitude" value="">
 
                 <fieldset class="grupo-servicos">
                     <legend>1. Escolha o serviço</legend>
@@ -87,7 +88,7 @@ $dadosMapa = [
                     <div class="campo-pedido">
                         <label for="origem">Origem</label>
                         <input type="text" name="origem" id="origem" value="<?= escaparHome($dadosPedido['origem']) ?>"
-                            placeholder="Endereço ou local de recolha" maxlength="255" autocomplete="street-address" required>
+                            placeholder="Ex.: Kikolo, Luanda" maxlength="255" autocomplete="off" required>
                         <?php if (isset($errosPedido['origem'])): ?>
                             <span class="erro-campo"><?= escaparHome($errosPedido['origem']) ?></span>
                         <?php endif; ?>
@@ -95,11 +96,17 @@ $dadosMapa = [
                     <div class="campo-pedido">
                         <label for="destino">Destino</label>
                         <input type="text" name="destino" id="destino" value="<?= escaparHome($dadosPedido['destino']) ?>"
-                            placeholder="Endereço ou local de entrega" maxlength="255" required>
+                            placeholder="Ex.: Cacuaco, Luanda" maxlength="255" autocomplete="off" required>
                         <?php if (isset($errosPedido['destino'])): ?>
                             <span class="erro-campo"><?= escaparHome($errosPedido['destino']) ?></span>
                         <?php endif; ?>
                     </div>
+                    <button class="botao-calcular-rota" id="encontrar-rota" type="button">
+                        Encontrar caminho
+                    </button>
+                    <p class="estado-rota" id="estado-rota" role="status" aria-live="polite">
+                        Introduza a origem e o destino e calcule o percurso.
+                    </p>
                     <div class="campo-pedido">
                         <label for="data-hora">Data e hora</label>
                         <input type="datetime-local" name="data_hora" id="data-hora"
@@ -141,20 +148,6 @@ $dadosMapa = [
                     <?php if (isset($errosPedido['detalhes'])): ?>
                         <span class="erro-campo"><?= escaparHome($errosPedido['detalhes']) ?></span>
                     <?php endif; ?>
-                </fieldset>
-
-                <fieldset class="grupo-localizacao">
-                    <legend>Localização atual <span>(opcional)</span></legend>
-                    <label class="autorizacao-gps" for="autorizar-gps">
-                        <input type="checkbox" id="autorizar-gps">
-                        <span>Autorizo o envio da minha localização atual como origem deste pedido.</span>
-                    </label>
-                    <button class="botao-localizacao" id="localizar-me" type="button" disabled>
-                        <span aria-hidden="true">◎</span> Usar localização atual
-                    </button>
-                    <p class="estado-gps" id="estado-localizacao" role="status" aria-live="polite">
-                        Pode introduzir a origem manualmente. A posição só é recolhida após autorização.
-                    </p>
                 </fieldset>
 
                 <fieldset class="grupo-opcoes">
@@ -231,14 +224,35 @@ $dadosMapa = [
                 <div>
                     <p class="sobretitulo-pedido">Acompanhe o percurso</p>
                     <h2 id="titulo-mapa">Mapa</h2>
-                    <p id="estado-mapa" role="status" aria-live="polite">
-                        Sem localização partilhada. Nenhuma posição é apresentada sem autorização.
-                    </p>
+                    <p id="estado-mapa">O trajeto calculado será apresentado neste mapa.</p>
                 </div>
                 <span class="selo-mapa"><span aria-hidden="true"></span> OpenStreetMap</span>
             </div>
-            <div id="mapa" role="region" aria-label="Mapa para acompanhar as localizações partilhadas"></div>
-            <p class="nota-mapa">A localização do motorista só aparece depois da aceitação do pedido e se for partilhada com autorização.</p>
+            <div id="mapa" role="region" aria-label="Mapa da rota entre a origem e o destino"></div>
+            <ul class="legenda-mapa" aria-label="Legenda do mapa">
+                <li><span class="legenda-ponto legenda-origem" aria-hidden="true"></span>Origem</li>
+                <li><span class="legenda-ponto legenda-destino" aria-hidden="true"></span>Destino</li>
+                <li><span class="legenda-linha" aria-hidden="true"></span>Rota</li>
+            </ul>
+            <section class="resumo-rota" id="resumo-rota" aria-labelledby="titulo-resumo-rota" aria-live="polite" hidden>
+                <h3 id="titulo-resumo-rota">
+                    <span class="icone-resumo-rota" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false">
+                            <path d="M5 19V5m0 14h14M5 5l5 5 4-4 5 5"></path>
+                            <circle cx="5" cy="5" r="2"></circle>
+                            <circle cx="18" cy="11" r="2"></circle>
+                        </svg>
+                    </span>
+                    Resumo da viagem
+                </h3>
+                <dl>
+                    <div class="resumo-etapa resumo-etapa-origem"><dt>Origem</dt><dd id="resumo-origem"></dd></div>
+                    <div class="resumo-etapa resumo-etapa-destino"><dt>Destino</dt><dd id="resumo-destino"></dd></div>
+                    <div class="resumo-metrica resumo-metrica-distancia"><dt>Distância</dt><dd id="resumo-distancia"></dd></div>
+                    <div class="resumo-metrica resumo-metrica-duracao"><dt>Tempo estimado</dt><dd id="resumo-duracao"></dd></div>
+                </dl>
+            </section>
+            <p class="nota-mapa">As localidades são pesquisadas pelo Nominatim e OpenStreetMap. A rota e as estimativas são fornecidas pelo OSRM.</p>
         </section>
     </main>
 

@@ -8,6 +8,7 @@ require_once __DIR__ . '/model/cadastrar.php';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#fffaf8">
     <meta name="description" content="Crie a sua conta Transporta para encontrar o transporte certo para si.">
+     <link rel="icon" href="./public/img/transporta-favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="./public/css/index.css">
     <link rel="stylesheet" href="./public/css/cadastrar-se.css?v=<?= filemtime(__DIR__ . '/public/css/cadastrar-se.css') ?>">
     <title>Cadastrar-se | Transporta</title>

@@ -22,8 +22,7 @@ unset($_SESSION['erro_login']);
     <link rel="icon" href="./public/img/transporta-favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="./public/css/style.css">
     <link rel="stylesheet" href="./public/css/login.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    
     <title>Iniciar sessão | Transporta</title>
 </head>
 
@@ -69,26 +68,13 @@ unset($_SESSION['erro_login']);
                 </form>
 
                 <p class="login-registo">Ainda não tem uma conta? <a href="./cadastrar-se.php">Criar conta</a></p>
-                <p class="login-registo"><a href="./administrador.php">Acesso administrativo</a></p>
             </div>
         </section>
-        <section class="login-mapa" aria-labelledby="titulo-mapa">
-            <div class="mapa-cabecalho">
-                <div class="mapa-introducao">
-                    <p class="login-etiqueta">Encontre o seu caminho</p>
-                    <h2 id="titulo-mapa">Explore a região</h2>
-                    <p id="estado-localizacao" role="status" aria-live="polite">
-                        Veja a sua localização e planeie o próximo passo.
-                    </p>
-                </div>
-                <button id="localizar-me" type="button"><span aria-hidden="true">◎</span> Localizar-me</button>
-            </div>
-            <div id="mapa" role="region" aria-label="Mapa da sua localização"></div>
-        </section>
+
+        <div class="login-imagem">
+            <img src="./public/img/img3.jpg" alt="Ilustração de um profissional de logística a preparar encomendas e a consultar uma rota." fetchpriority="high">
+        </div>
     </main>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <script src="./public/js/script.js"></script>
 </body>
 
 </html>

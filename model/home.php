@@ -178,6 +178,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
         if (mb_strlen($dadosPedido['destino'], 'UTF-8') < 3 || mb_strlen($dadosPedido['destino'], 'UTF-8') > 255) {
             $errosPedido['destino'] = 'Indique um destino com 3 a 255 caracteres.';
         }
+        $origemLatitude = trim(valorPostHome('origem_latitude'));
+        $origemLongitude = trim(valorPostHome('origem_longitude'));
+        if (
+            !is_numeric($origemLatitude) ||
+            !is_numeric($origemLongitude) ||
+            (float) $origemLatitude < -90 ||
+            (float) $origemLatitude > 90 ||
+            (float) $origemLongitude < -180 ||
+            (float) $origemLongitude > 180
+        ) {
+            $errosPedido['origem'] = 'Selecione uma sugestão válida para a origem.';
+        }
+        $destinoLatitude = trim(valorPostHome('destino_latitude'));
+        $destinoLongitude = trim(valorPostHome('destino_longitude'));
+        if (
+            !is_numeric($destinoLatitude) ||
+            !is_numeric($destinoLongitude) ||
+            (float) $destinoLatitude < -90 ||
+            (float) $destinoLatitude > 90 ||
+            (float) $destinoLongitude < -180 ||
+            (float) $destinoLongitude > 180
+        ) {
+            $errosPedido['destino'] = 'Selecione uma sugestão válida para o destino.';
+        }
         if (valorPostHome('opcao_transporte') !== 'analise') {
             $errosPedido['opcao_transporte'] = 'Selecione a opção de pedido de orçamento.';
         }

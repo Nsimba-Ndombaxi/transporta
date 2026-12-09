@@ -1,27 +1,37 @@
 (() => {
   const formulario = document.getElementById("formulario-pedido");
+  if (!formulario) {
+    return;
+  }
+
   const opcoesServico = document.querySelectorAll('input[name="servico"]');
   const gruposDetalhes = document.querySelectorAll(".detalhe-servico");
-  const autorizarGps = document.getElementById("autorizar-gps");
-  const botaoLocalizacao = document.getElementById("localizar-me");
-  const estadoLocalizacao = document.getElementById("estado-localizacao");
-  const origem = document.getElementById("origem");
-  const latitudeCliente = document.getElementById("latitude-cliente");
-  const longitudeCliente = document.getElementById("longitude-cliente");
-  const campoGpsAutorizado = document.getElementById("gps-autorizado");
-  const painelMapa = document.querySelector(".painel-mapa");
+  const origemInput = document.getElementById("origem");
+  const destinoInput = document.getElementById("destino");
+  const origemLatitude = document.getElementById("origem-latitude");
+  const origemLongitude = document.getElementById("origem-longitude");
+  const destinoLatitude = document.getElementById("destino-latitude");
+  const destinoLongitude = document.getElementById("destino-longitude");
+  const botaoRota = document.getElementById("encontrar-rota");
+  const estadoRota = document.getElementById("estado-rota");
   const estadoMapa = document.getElementById("estado-mapa");
   const elementoMapa = document.getElementById("mapa");
+  const painelMapa = document.querySelector(".painel-mapa");
+  const resumoRota = document.getElementById("resumo-rota");
+  const locaisEmCache = new Map();
 
   function atualizarDetalhesServico() {
-    const servicoSelecionado = document.querySelector('input[name="servico"]:checked');
+    const servicoSelecionado = document.querySelector(
+      'input[name="servico"]:checked'
+    );
 
     gruposDetalhes.forEach((grupo) => {
       const ativo = grupo.dataset.servico === servicoSelecionado?.value;
       grupo.hidden = !ativo;
       grupo.querySelectorAll("input, textarea").forEach((campo) => {
         campo.disabled = !ativo;
-        campo.required = ativo && campo.id !== "matricula" && campo.id !== "dimensoes";
+        campo.required =
+          ativo && campo.id !== "matricula" && campo.id !== "dimensoes";
       });
     });
   }
@@ -37,29 +47,354 @@
     agora.setMinutes(agora.getMinutes() + 1);
     agora.setSeconds(0, 0);
     const diferencaFuso = agora.getTimezoneOffset() * 60000;
-    dataHora.min = new Date(agora.getTime() - diferencaFuso).toISOString().slice(0, 16);
+    dataHora.min = new Date(agora.getTime() - diferencaFuso)
+      .toISOString()
+      .slice(0, 16);
   }
 
-  autorizarGps.addEventListener("change", () => {
-    botaoLocalizacao.disabled = !autorizarGps.checked;
-    campoGpsAutorizado.value = autorizarGps.checked ? "1" : "0";
-
-    if (!autorizarGps.checked) {
-      latitudeCliente.value = "";
-      longitudeCliente.value = "";
-      if (origem.dataset.preenchidaPorGps === "true") {
-        origem.value = "";
-        delete origem.dataset.preenchidaPorGps;
-      }
-      estadoLocalizacao.textContent =
-        "A autorização foi retirada. Pode introduzir a origem manualmente.";
-      estadoMapa.textContent =
-        "Sem localização partilhada. Nenhuma posição é apresentada sem autorização.";
-    }
-  });
-
   let mapa;
-  let marcadorCliente;
+  let camadaRota;
+  let controladorCalculo;
+  let pedidoRota = 0;
+  let ultimaPesquisaNominatim = 0;
+
+  function atualizarEstadoRota(mensagem, { erro = false, carregando = false } = {}) {
+    estadoRota.textContent = mensagem;
+    estadoRota.dataset.erro = erro ? "true" : "false";
+    estadoRota.dataset.carregando = carregando ? "true" : "false";
+    botaoRota.disabled = carregando;
+    botaoRota.textContent = carregando
+      ? "A procurar e calcular..."
+      : "Encontrar caminho";
+    elementoMapa.setAttribute("aria-busy", carregando ? "true" : "false");
+  }
+
+  function limparCoordenadasSelecionadas() {
+    origemLatitude.value = "";
+    origemLongitude.value = "";
+    destinoLatitude.value = "";
+    destinoLongitude.value = "";
+  }
+
+  function limparRota(mensagem) {
+    pedidoRota += 1;
+    controladorCalculo?.abort();
+    controladorCalculo = null;
+    camadaRota?.clearLayers();
+    resumoRota.hidden = true;
+    limparCoordenadasSelecionadas();
+    atualizarEstadoRota(mensagem);
+    estadoMapa.textContent = "A rota calculada será apresentada neste mapa.";
+  }
+
+  function aguardar(milisegundos, sinal) {
+    return new Promise((resolver, rejeitar) => {
+      const cancelar = () => {
+        window.clearTimeout(temporizador);
+        const erro = new Error("Pesquisa cancelada.");
+        erro.name = "AbortError";
+        rejeitar(erro);
+      };
+      const temporizador = window.setTimeout(() => {
+        sinal.removeEventListener("abort", cancelar);
+        resolver();
+      }, milisegundos);
+
+      if (sinal.aborted) {
+        cancelar();
+      } else {
+        sinal.addEventListener("abort", cancelar, { once: true });
+      }
+    });
+  }
+
+  async function procurarLugar(nome, sinal) {
+    const consulta = nome.trim();
+    const chaveCache = consulta.toLocaleLowerCase();
+    if (locaisEmCache.has(chaveCache)) {
+      return locaisEmCache.get(chaveCache);
+    }
+
+    const espera = Math.max(
+      0,
+      1100 - (Date.now() - ultimaPesquisaNominatim)
+    );
+    if (espera > 0) {
+      await aguardar(espera, sinal);
+    }
+
+    const parametros = new URLSearchParams({
+      q: `${consulta}, Angola`,
+      format: "jsonv2",
+      limit: "1",
+      countrycodes: "ao",
+      "accept-language": "pt",
+    });
+    ultimaPesquisaNominatim = Date.now();
+    const resposta = await fetch(
+      `https://nominatim.openstreetmap.org/search?${parametros.toString()}`,
+      {
+        headers: { Accept: "application/json" },
+        signal: sinal,
+      }
+    );
+    if (!resposta.ok) {
+      throw new Error(
+        `O serviço de pesquisa de localidades respondeu com HTTP ${resposta.status}.`
+      );
+    }
+
+    const resultados = await resposta.json();
+    if (!Array.isArray(resultados) || resultados.length === 0) {
+      throw new Error(`Localização não encontrada: ${consulta}.`);
+    }
+
+    const latitude = Number.parseFloat(resultados[0].lat);
+    const longitude = Number.parseFloat(resultados[0].lon);
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      throw new Error(`O serviço devolveu coordenadas inválidas para ${consulta}.`);
+    }
+
+    const local = {
+      latitude,
+      longitude,
+      nome: resultados[0].display_name || consulta,
+    };
+    locaisEmCache.set(chaveCache, local);
+
+    return local;
+  }
+
+  function formatarDuracao(segundos) {
+    const minutos = Math.max(1, Math.round(segundos / 60));
+    const horas = Math.floor(minutos / 60);
+    const minutosRestantes = minutos % 60;
+
+    if (horas === 0) {
+      return `${minutos} minutos`;
+    }
+    return minutosRestantes
+      ? `${horas} h ${minutosRestantes} min`
+      : `${horas} h`;
+  }
+
+  function criarMarcadorRota(local, classe, etiqueta) {
+    const destino = classe === "marcador-rota-destino";
+    const simbolo = destino
+      ? `<svg class="simbolo-marcador simbolo-marcador-destino" viewBox="0 0 36 42" aria-hidden="true" focusable="false">
+          <path d="M18 1.5C9.4 1.5 2.5 8.4 2.5 17c0 11.1 15.5 23 15.5 23S33.5 28.1 33.5 17C33.5 8.4 26.6 1.5 18 1.5Z"></path>
+          <circle cx="18" cy="17" r="5.5"></circle>
+        </svg>`
+      : '<span class="simbolo-marcador simbolo-marcador-origem" aria-hidden="true"><span></span></span>';
+    const etiquetaCurta = destino ? "DESTINO" : "ORIGEM";
+    const marcador = L.marker([local.latitude, local.longitude], {
+      icon: L.divIcon({
+        className: "marcador-rota-icone",
+        html: `<span class="marcador-rota-conjunto">
+          <span class="marcador-rota-etiqueta marcador-rota-etiqueta-${destino ? "destino" : "origem"}">${etiquetaCurta}</span>
+          ${simbolo}
+        </span>`,
+        iconSize: [90, 62],
+        iconAnchor: destino ? [45, 59] : [45, 37],
+      }),
+      title: etiqueta,
+      alt: etiqueta,
+      keyboard: true,
+    });
+    const popup = document.createElement("span");
+    popup.textContent = etiqueta;
+    marcador.bindPopup(popup);
+
+    return marcador.addTo(camadaRota);
+  }
+
+  function apresentarRota(rota, origem, destino, origemTexto, destinoTexto) {
+    camadaRota.clearLayers();
+    L.geoJSON(rota.geometry, {
+      style: {
+        color: "#ffffff",
+        weight: 10,
+        opacity: 0.94,
+        lineCap: "round",
+        lineJoin: "round",
+      },
+    }).addTo(camadaRota);
+    L.geoJSON(rota.geometry, {
+      style: {
+        color: "#2878c7",
+        weight: 5,
+        opacity: 0.96,
+        lineCap: "round",
+        lineJoin: "round",
+      },
+    }).addTo(camadaRota);
+    criarMarcadorRota(
+      origem,
+      "marcador-rota-origem",
+      `Origem: ${origemTexto}`
+    );
+    criarMarcadorRota(
+      destino,
+      "marcador-rota-destino",
+      `Destino: ${destinoTexto}`
+    );
+
+    const limites = camadaRota.getBounds();
+    if (limites.isValid()) {
+      const margem = window.matchMedia("(max-width: 700px)").matches ? 54 : 88;
+      mapa.fitBounds(limites, { padding: [margem, margem], maxZoom: 16 });
+    }
+
+    document.getElementById("resumo-origem").textContent =
+      origemTexto;
+    document.getElementById("resumo-destino").textContent =
+      destinoTexto;
+    document.getElementById("resumo-distancia").textContent = `${
+      new Intl.NumberFormat("pt-PT", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(rota.distance / 1000)
+    } km`;
+    document.getElementById("resumo-duracao").textContent =
+      formatarDuracao(rota.duration);
+    resumoRota.hidden = false;
+  }
+
+  async function encontrarRota() {
+    const origemTexto = origemInput.value.trim();
+    const destinoTexto = destinoInput.value.trim();
+    if (!origemTexto || !destinoTexto) {
+      atualizarEstadoRota("Preencha a origem e o destino.", { erro: true });
+      (!origemTexto ? origemInput : destinoInput).focus();
+      return;
+    }
+
+    if (!mapa || !camadaRota) {
+      atualizarEstadoRota(
+        "O mapa não está disponível. Verifique a ligação e tente novamente.",
+        { erro: true }
+      );
+      return;
+    }
+
+    pedidoRota += 1;
+    const idPedido = pedidoRota;
+    controladorCalculo?.abort();
+    const controlador = new AbortController();
+    controladorCalculo = controlador;
+    let tempoEsgotado = false;
+    const tempoLimite = window.setTimeout(() => {
+      tempoEsgotado = true;
+      controlador.abort();
+    }, 35000);
+
+    camadaRota.clearLayers();
+    resumoRota.hidden = true;
+    limparCoordenadasSelecionadas();
+    atualizarEstadoRota("A procurar localizações...", { carregando: true });
+
+    try {
+      const origem = await procurarLugar(origemTexto, controlador.signal);
+      if (idPedido !== pedidoRota) {
+        return;
+      }
+
+      atualizarEstadoRota("A procurar o destino...", { carregando: true });
+      const destino = await procurarLugar(destinoTexto, controlador.signal);
+      if (idPedido !== pedidoRota) {
+        return;
+      }
+
+      if (
+        origem.latitude === destino.latitude &&
+        origem.longitude === destino.longitude
+      ) {
+        throw new Error("A origem e o destino devem ser diferentes.");
+      }
+
+      atualizarEstadoRota("A calcular caminho...", { carregando: true });
+      const coordenadas = [
+        `${origem.longitude},${origem.latitude}`,
+        `${destino.longitude},${destino.latitude}`,
+      ].join(";");
+      const parametrosRota = new URLSearchParams({
+        overview: "full",
+        geometries: "geojson",
+        steps: "false",
+      });
+      const respostaRota = await fetch(
+        `https://router.project-osrm.org/route/v1/driving/${coordenadas}?${parametrosRota.toString()}`,
+        { signal: controlador.signal }
+      );
+      if (!respostaRota.ok) {
+        throw new Error(
+          `O serviço de rotas respondeu com HTTP ${respostaRota.status}.`
+        );
+      }
+
+      const dadosRota = await respostaRota.json();
+      if (
+        dadosRota.code !== "Ok" ||
+        !Array.isArray(dadosRota.routes) ||
+        !dadosRota.routes[0]
+      ) {
+        throw new Error("Não foi possível calcular a rota entre estes locais.");
+      }
+
+      const rota = dadosRota.routes[0];
+      if (
+        !Number.isFinite(rota.distance) ||
+        !Number.isFinite(rota.duration) ||
+        !rota.geometry?.coordinates
+      ) {
+        throw new Error("O serviço de rotas devolveu dados incompletos.");
+      }
+      if (idPedido !== pedidoRota) {
+        return;
+      }
+
+      apresentarRota(rota, origem, destino, origemTexto, destinoTexto);
+      origemLatitude.value = String(origem.latitude);
+      origemLongitude.value = String(origem.longitude);
+      destinoLatitude.value = String(destino.latitude);
+      destinoLongitude.value = String(destino.longitude);
+      atualizarEstadoRota("Rota encontrada com sucesso!");
+      estadoMapa.textContent = "Trajeto calculado entre a origem e o destino.";
+    } catch (erro) {
+      if (idPedido !== pedidoRota) {
+        return;
+      }
+      if (erro.name === "AbortError" && !tempoEsgotado) {
+        return;
+      }
+
+      console.error("Falha ao encontrar a rota:", erro);
+      camadaRota.clearLayers();
+      limparCoordenadasSelecionadas();
+      atualizarEstadoRota(
+        tempoEsgotado
+          ? "A pesquisa demorou demasiado. Tente novamente."
+          : erro.name === "TypeError"
+            ? "Não foi possível contactar os serviços de localização e rotas. Verifique a ligação."
+          : erro.message || "Não foi possível encontrar a rota.",
+        { erro: true }
+      );
+      estadoMapa.textContent = "Não foi possível calcular a rota.";
+    } finally {
+      window.clearTimeout(tempoLimite);
+      if (idPedido === pedidoRota) {
+        controladorCalculo = null;
+        elementoMapa.setAttribute("aria-busy", "false");
+      }
+    }
+  }
 
   function obterCoordenada(valores) {
     if (
@@ -80,6 +415,9 @@
   }
 
   function adicionarMarcador(coordenadas, classe, etiqueta) {
+    const popup = document.createElement("span");
+    popup.textContent = etiqueta;
+
     return L.marker(coordenadas, {
       icon: L.divIcon({
         className: "",
@@ -91,149 +429,100 @@
       alt: etiqueta,
     })
       .addTo(mapa)
-      .bindPopup(etiqueta);
+      .bindPopup(popup);
   }
 
-  function mostrarLocalizacaoCliente(latitude, longitude) {
-    const coordenadas = obterCoordenada({ latitude, longitude });
-    if (!coordenadas || !mapa) {
+  function inicializarMapa() {
+    if (typeof L === "undefined") {
+      atualizarEstadoRota(
+        "O mapa não está disponível. Verifique a ligação e tente novamente.",
+        { erro: true }
+      );
       return;
     }
 
-    if (marcadorCliente) {
-      marcadorCliente.setLatLng(coordenadas);
-    } else {
-      marcadorCliente = adicionarMarcador(
-        coordenadas,
-        "marcador-utilizador",
-        "A sua localização partilhada"
-      );
-    }
-    mapa.setView(coordenadas, 15);
-    estadoMapa.textContent = "A sua localização foi partilhada para este pedido.";
-  }
-
-  if (typeof L === "undefined") {
-    estadoMapa.textContent =
-      "O mapa não está disponível. Pode introduzir a origem manualmente; nenhuma posição foi inventada.";
-  } else {
     try {
-      mapa = L.map(elementoMapa).setView([0, 0], 2);
-      let mapaComTiles = false;
-      const camadaMapa = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        maxZoom: 19,
-      });
-      camadaMapa.on("tileload", () => {
-        mapaComTiles = true;
-      });
-      camadaMapa.on("tileerror", () => {
-        if (!mapaComTiles) {
-          estadoMapa.textContent =
-            "Não foi possível carregar o mapa. A sua origem pode ser introduzida manualmente.";
+      mapa = L.map(elementoMapa).setView([-8.8383, 13.2344], 12);
+      const camadaMapa = L.tileLayer(
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+          maxZoom: 19,
         }
+      );
+      camadaMapa.on("tileerror", () => {
+        atualizarEstadoRota(
+          "Não foi possível carregar o mapa. Verifique a ligação.",
+          { erro: true }
+        );
       });
       camadaMapa.addTo(mapa);
       L.control.scale({ imperial: false }).addTo(mapa);
+      camadaRota = L.featureGroup().addTo(mapa);
 
       const dadosMapa = JSON.parse(painelMapa.dataset.localizacoes || "{}");
       const coordenadasCliente = obterCoordenada(dadosMapa.cliente);
       const coordenadasMotorista = obterCoordenada(dadosMapa.motorista);
-      const marcadores = [];
 
       if (coordenadasCliente) {
-        marcadorCliente = adicionarMarcador(
+        adicionarMarcador(
           coordenadasCliente,
           "marcador-utilizador",
           "Localização partilhada para o seu pedido"
         );
-        marcadores.push(marcadorCliente);
-        estadoMapa.textContent = "A localização partilhada para o seu pedido está indicada no mapa.";
       }
-
       if (coordenadasMotorista) {
-        marcadores.push(
-          adicionarMarcador(
-            coordenadasMotorista,
-            "marcador-motorista",
-            "Localização do motorista partilhada com autorização"
-          )
+        adicionarMarcador(
+          coordenadasMotorista,
+          "marcador-motorista",
+          "Localização do motorista partilhada com autorização"
         );
-        estadoMapa.textContent = coordenadasCliente
-          ? "Localizações partilhadas para o pedido."
-          : "Localização do motorista partilhada com autorização.";
-      }
-
-      if (marcadores.length > 1) {
-        mapa.fitBounds(L.featureGroup(marcadores).getBounds().pad(0.25));
-      } else if (marcadores.length === 1) {
-        mapa.setView(marcadores[0].getLatLng(), 15);
       }
     } catch (erro) {
-      estadoMapa.textContent =
-        "Não foi possível carregar o mapa. A sua origem pode ser introduzida manualmente.";
-      console.error("Falha ao carregar o mapa:", erro);
+      console.error("Falha ao inicializar o mapa:", erro);
+      atualizarEstadoRota(
+        "Não foi possível carregar o mapa. Verifique a ligação.",
+        { erro: true }
+      );
     }
   }
 
-  botaoLocalizacao.addEventListener("click", () => {
-    if (!autorizarGps.checked) {
-      estadoLocalizacao.textContent =
-        "Autorize a partilha da localização antes de pedir a posição GPS.";
-      return;
-    }
-
-    if (!window.isSecureContext) {
-      estadoLocalizacao.textContent =
-        "A localização requer uma ligação segura (HTTPS ou localhost).";
-      return;
-    }
-
-    if (!navigator.geolocation) {
-      estadoLocalizacao.textContent =
-        "Este navegador não disponibiliza a localização. Introduza a origem manualmente.";
-      return;
-    }
-
-    botaoLocalizacao.disabled = true;
-    estadoLocalizacao.textContent = "A obter a localização após a sua autorização...";
-
-    navigator.geolocation.getCurrentPosition(
-      (posicao) => {
-        const latitude = posicao.coords.latitude;
-        const longitude = posicao.coords.longitude;
-        latitudeCliente.value = String(latitude);
-        longitudeCliente.value = String(longitude);
-        campoGpsAutorizado.value = "1";
-        origem.value = `GPS: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
-        origem.dataset.preenchidaPorGps = "true";
-        estadoLocalizacao.textContent =
-          "Localização obtida. Será enviada apenas com este pedido.";
-        botaoLocalizacao.disabled = false;
-        mostrarLocalizacaoCliente(latitude, longitude);
-      },
-      (erro) => {
-        if (erro.code === erro.PERMISSION_DENIED) {
-          estadoLocalizacao.textContent =
-            "A permissão de localização foi recusada. Introduza a origem manualmente.";
-        } else if (erro.code === erro.POSITION_UNAVAILABLE) {
-          estadoLocalizacao.textContent =
-            "Não foi possível determinar a localização. Introduza a origem manualmente.";
-        } else if (erro.code === erro.TIMEOUT) {
-          estadoLocalizacao.textContent =
-            "A localização demorou demasiado tempo. Tente novamente ou introduza a origem manualmente.";
-        } else {
-          estadoLocalizacao.textContent =
-            "Ocorreu um erro ao obter a localização. Introduza a origem manualmente.";
-        }
-        botaoLocalizacao.disabled = false;
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
+  [origemInput, destinoInput].forEach((campo) => {
+    campo.addEventListener("input", () => {
+      limparRota(
+        "Os locais foram alterados. Calcule novamente o percurso."
+      );
+    });
   });
 
+  botaoRota.addEventListener("click", encontrarRota);
+  inicializarMapa();
+
   formulario.addEventListener("submit", (evento) => {
+    const coordenadasValidas = [
+      [origemLatitude.value, origemLongitude.value],
+      [destinoLatitude.value, destinoLongitude.value],
+    ].every(
+      ([latitude, longitude]) =>
+        latitude !== "" &&
+        longitude !== "" &&
+        Number.isFinite(Number(latitude)) &&
+        Number.isFinite(Number(longitude)) &&
+        Number(latitude) >= -90 &&
+        Number(latitude) <= 90 &&
+        Number(longitude) >= -180 &&
+        Number(longitude) <= 180
+    );
+    if (!coordenadasValidas) {
+      evento.preventDefault();
+      atualizarEstadoRota(
+        "Calcule uma rota válida antes de enviar o pedido.",
+        { erro: true }
+      );
+      botaoRota.focus();
+    }
+
     const opcaoSelecionada = document.querySelector(
       'input[name="opcao_transporte"]:checked'
     );

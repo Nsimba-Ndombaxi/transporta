@@ -107,8 +107,8 @@ input:focus-visible {
   margin: 0 auto;
   padding: 32px 0;
   display: grid;
-  grid-template-columns: minmax(340px, 0.88fr) minmax(420px, 1.12fr);
-  gap: clamp(36px, 6vw, 88px);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 48px;
   align-items: stretch;
 }
 
@@ -117,6 +117,23 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 36px 0;
+}
+
+.login-imagem {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #fff3e7;
+  animation: mapa-entrada 500ms var(--login-curva) both;
+}
+
+.login-imagem img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
 }
 
 .login-conteudo {
@@ -303,97 +320,6 @@ input:focus-visible {
   font-size: 16px;
 }
 
-.login-mapa {
-  width: 100%;
-  height: min(620px, calc(100vh - 220px));
-  min-height: 0;
-  align-self: center;
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 17px;
-  border: 1px solid #f0eeec;
-  border-radius: 15px;
-  background:
-    radial-gradient(ellipse at 90% 8%, rgb(255 240 237 / 76%), transparent 48%),
-    #f8f8f6;
-  animation: login-entrada 520ms var(--login-curva) both;
-}
-
-.mapa-cabecalho {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  animation: login-elemento-entrada 460ms var(--login-curva) 180ms both;
-}
-
-.mapa-introducao .login-etiqueta {
-  margin-bottom: 2px;
-  font-size: 12px;
-}
-
-.mapa-introducao h2 {
-  color: var(--login-azul);
-  font-size: 23px;
-  line-height: 1.1;
-}
-
-.mapa-introducao > p:last-child {
-  margin-top: 4px;
-  color: var(--login-suave);
-  font-size: 15px;
-  line-height: 1.3;
-}
-
-#localizar-me {
-  min-height: 42px;
-  padding: 0 13px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  flex: 0 0 auto;
-  border: 1px solid var(--login-vermelho);
-  border-radius: 8px;
-  background: var(--login-vermelho);
-  color: #fff;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  transition: transform 150ms ease-out, background-color 180ms ease;
-}
-
-#localizar-me span {
-  font-size: 20px;
-  line-height: 1;
-  transition: transform 180ms var(--login-curva);
-}
-
-#localizar-me:active {
-  transform: scale(0.97);
-}
-
-#localizar-me:disabled {
-  cursor: wait;
-  opacity: 0.7;
-}
-
-#estado-localizacao {
-  color: var(--login-suave);
-}
-
-#mapa {
-  width: 100%;
-  min-height: 0;
-  flex: 1;
-  overflow: hidden;
-  border: 1px solid #dfe7e8;
-  border-radius: 10px;
-  background: #f3f9fa;
-  box-shadow: 0 12px 32px rgb(22 45 58 / 10%);
-  animation: mapa-entrada 620ms var(--login-curva) 260ms both;
-}
 
 .leaflet-control-zoom a {
   color: var(--login-azul) !important;
@@ -500,10 +426,8 @@ input:focus-visible {
     padding: 22px 0 8px;
   }
 
-  .login-mapa {
+  .login-imagem {
     display: none;
-    height: auto;
-    min-height: 410px;
   }
 
   #mapa {
@@ -544,10 +468,7 @@ input:focus-visible {
     font-size: 46px;
   }
 
-  .login-mapa {
-    min-height: 370px;
-    padding: 15px;
-  }
+
 
   .mapa-cabecalho {
     align-items: flex-start;
