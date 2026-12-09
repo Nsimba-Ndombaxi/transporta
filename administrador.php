@@ -490,26 +490,27 @@ if ($bancoDisponivel && $pdo instanceof PDO) {
     <aside class="barra-lateral" id="barra-lateral">
         <a class="marca-administracao" href="./administrador.php">
             <img src="./public/img/transporta-2.png" alt="">
-            <span>transporta<span>.</span></span>
+            <span>transporta<span class="marca-ponto">.</span></span>
         </a>
         <nav class="navegacao-administracao" aria-label="Navegação administrativa">
-            <a href="./administrador.php?secao=painel" <?= $secao === 'painel' ? 'aria-current="page"' : '' ?>>Painel</a>
-            <a href="./administrador.php?secao=clientes" <?= $secao === 'clientes' ? 'aria-current="page"' : '' ?>>Clientes</a>
-            <a href="./administrador.php?secao=motoristas" <?= $secao === 'motoristas' ? 'aria-current="page"' : '' ?>>Motoristas</a>
-            <a href="./administrador.php?secao=viaturas" <?= $secao === 'viaturas' ? 'aria-current="page"' : '' ?>>Viaturas</a>
-            <a href="./administrador.php?secao=pedidos" <?= $secao === 'pedidos' ? 'aria-current="page"' : '' ?>>Pedidos e viagens</a>
+            <a href="./administrador.php?secao=painel" <?= $secao === 'painel' ? 'aria-current="page"' : '' ?>><span class="nav-icon" aria-hidden="true">⌂</span><span>Painel</span></a>
+            <a href="./administrador.php?secao=clientes" <?= $secao === 'clientes' ? 'aria-current="page"' : '' ?>><span class="nav-icon" aria-hidden="true">◉</span><span>Clientes</span></a>
+            <a href="./administrador.php?secao=motoristas" <?= $secao === 'motoristas' ? 'aria-current="page"' : '' ?>><span class="nav-icon" aria-hidden="true">♟</span><span>Motoristas</span></a>
+            <a href="./administrador.php?secao=viaturas" <?= $secao === 'viaturas' ? 'aria-current="page"' : '' ?>><span class="nav-icon" aria-hidden="true">▰</span><span>Viaturas</span></a>
+            <a href="./administrador.php?secao=pedidos" <?= $secao === 'pedidos' ? 'aria-current="page"' : '' ?>><span class="nav-icon" aria-hidden="true">≡</span><span>Pedidos e viagens</span></a>
         </nav>
         <form method="post" class="formulario-sair">
             <input type="hidden" name="csrf_token" value="<?= escaparAdministracao($_SESSION['csrf_admin']) ?>">
             <input type="hidden" name="acao" value="sair">
-            <button type="submit">Terminar sessão</button>
+            <button type="submit"><span aria-hidden="true">↗</span> Terminar sessão</button>
         </form>
     </aside>
+    <button class="fundo-menu" id="fundo-menu" type="button" aria-label="Fechar navegação" tabindex="-1"></button>
 
     <div class="area-admin">
         <header class="cabecalho-admin">
-            <button class="botao-menu" id="botao-menu" type="button" aria-controls="barra-lateral" aria-expanded="false">Menu</button>
-            <div>
+            <button class="botao-menu" id="botao-menu" type="button" aria-controls="barra-lateral" aria-expanded="false"><span aria-hidden="true">☰</span><span>Menu</span></button>
+            <div class="saudacao-admin">
                 <p>Área administrativa</p>
                 <strong>Olá, <?= escaparAdministracao((string) ($_SESSION['administrador_nome'] ?? 'Administrador')) ?></strong>
             </div>
@@ -524,15 +525,26 @@ if ($bancoDisponivel && $pdo instanceof PDO) {
             <?php endif; ?>
 
             <?php if ($secao === 'painel'): ?>
-                <div class="titulo-admin"><p>Visão geral</p><h1>Operação</h1></div>
+                <div class="titulo-admin titulo-admin-com-filtros">
+                    <div><p>Visão geral</p><h1>Operação</h1></div>
+                    <form class="seletor-periodo" method="get">
+                        <input type="hidden" name="secao" value="painel">
+                        <label for="periodo">Período</label>
+                        <select id="periodo" name="periodo" onchange="this.form.submit()">
+                            <?php foreach ($periodosDisponiveis as $valor => $nome): ?>
+                                <option value="<?= $valor ?>" <?= $periodo === $valor ? 'selected' : '' ?>><?= $nome ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </form>
+                </div>
                 <section class="grelha-metricas" aria-label="Resumo operacional">
-                    <article><span>Pedidos pendentes</span><strong><?= (int) ($resumoPedidos['pendente'] ?? 0) ?></strong></article>
-                    <article><span>À procura</span><strong><?= (int) ($resumoPedidos['a_procurar_motorista'] ?? 0) ?></strong></article>
-                    <article><span>Aceites</span><strong><?= (int) ($resumoPedidos['aceite'] ?? 0) ?></strong></article>
-                    <article><span>Em curso</span><strong><?= (int) ($resumoPedidos['em_curso'] ?? 0) ?></strong></article>
-                    <article><span>Concluídos</span><strong><?= (int) ($resumoPedidos['concluido'] ?? 0) ?></strong></article>
-                    <article><span>Cancelados</span><strong><?= (int) ($resumoPedidos['cancelado'] ?? 0) ?></strong></article>
-                    <article><span>Sem motorista</span><strong><?= (int) ($resumoPedidos['sem_motorista'] ?? 0) ?></strong></article>
+                    <article class="metrica-pendente"><span>Pedidos pendentes</span><strong><?= (int) ($resumoPedidos['pendente'] ?? 0) ?></strong></article>
+                    <article class="metrica-procura"><span>À procura</span><strong><?= (int) ($resumoPedidos['a_procurar_motorista'] ?? 0) ?></strong></article>
+                    <article class="metrica-aceite"><span>Aceites</span><strong><?= (int) ($resumoPedidos['aceite'] ?? 0) ?></strong></article>
+                    <article class="metrica-curso"><span>Em curso</span><strong><?= (int) ($resumoPedidos['em_curso'] ?? 0) ?></strong></article>
+                    <article class="metrica-concluido"><span>Concluídos</span><strong><?= (int) ($resumoPedidos['concluido'] ?? 0) ?></strong></article>
+                    <article class="metrica-cancelado"><span>Cancelados</span><strong><?= (int) ($resumoPedidos['cancelado'] ?? 0) ?></strong></article>
+                    <article class="metrica-sem-motorista"><span>Sem motorista</span><strong><?= (int) ($resumoPedidos['sem_motorista'] ?? 0) ?></strong></article>
                 </section>
 
                 <section class="grelha-graficos" aria-label="Gráficos de pedidos">
@@ -609,6 +621,7 @@ if ($bancoDisponivel && $pdo instanceof PDO) {
                     <label>Estado<select name="estado"><option value="">Todos</option><option value="ativos" <?= $estadoFiltro === 'ativos' ? 'selected' : '' ?>>Ativos</option><option value="bloqueados" <?= $estadoFiltro === 'bloqueados' ? 'selected' : '' ?>>Bloqueados</option></select></label>
                     <button type="submit">Filtrar</button>
                 </form>
+                <div class="resumo-filtros" role="status"><strong><?= count($clientes) ?></strong> <?= count($clientes) === 1 ? 'cliente encontrado' : 'clientes encontrados' ?><?= ($pesquisa !== '' || $estadoFiltro !== '') ? ' <a href="./administrador.php?secao=clientes">Limpar filtros</a>' : '' ?></div>
                 <?php if (!$clientes): ?>
                     <p class="estado-vazio">Nenhum cliente corresponde aos filtros.</p>
                 <?php else: ?>
@@ -630,6 +643,7 @@ if ($bancoDisponivel && $pdo instanceof PDO) {
                     </form>
                 </details>
                 <form class="barra-filtros" method="get"><input type="hidden" name="secao" value="motoristas"><label>Pesquisar<input type="search" name="q" value="<?= escaparAdministracao($pesquisa) ?>" placeholder="Nome, e-mail ou telefone"></label><label>Filtro<select name="estado"><option value="">Todos</option><option value="disponivel">Disponíveis</option><option value="em_servico">Em serviço</option><option value="indisponivel">Indisponíveis</option><option value="ativo">Contas ativas</option><option value="inativo">Contas desativadas</option></select></label><button type="submit">Filtrar</button></form>
+                <div class="resumo-filtros" role="status"><strong><?= count($motoristas) ?></strong> <?= count($motoristas) === 1 ? 'motorista encontrado' : 'motoristas encontrados' ?><?= ($pesquisa !== '' || $estadoFiltro !== '') ? ' <a href="./administrador.php?secao=motoristas">Limpar filtros</a>' : '' ?></div>
                 <?php if (!$motoristas): ?><p class="estado-vazio">Nenhum motorista corresponde aos filtros.</p><?php else: ?>
                     <div class="tabela-responsiva"><table><thead><tr><th>Motorista</th><th>Contacto</th><th>Disponibilidade</th><th>Conta</th><th>Ações</th></tr></thead><tbody>
                     <?php foreach ($motoristas as $motorista): ?>
@@ -643,16 +657,28 @@ if ($bancoDisponivel && $pdo instanceof PDO) {
                 <div class="titulo-admin"><p>Gestão</p><h1>Viaturas</h1></div>
                 <details class="formulario-painel"><summary>Criar viatura</summary><form method="post"><input type="hidden" name="csrf_token" value="<?= escaparAdministracao($_SESSION['csrf_admin']) ?>"><input type="hidden" name="acao" value="criar_viatura"><div class="grelha-formulario"><label>Tipo<select name="tipo"><option value="reboque">Reboque</option><option value="autocarro">Autocarro</option><option value="materiais">Transporte de materiais</option></select></label><label>Matrícula<input name="matricula" maxlength="30" required></label><label>Capacidade<input name="capacidade" maxlength="120" placeholder="Ex.: 12 passageiros" required></label><label>Motorista<select name="motorista_id"><option value="">Sem associação</option><?php foreach ($todosMotoristas as $motorista): ?><option value="<?= (int) $motorista['id'] ?>"><?= escaparAdministracao($motorista['nome']) ?></option><?php endforeach; ?></select></label><label>Características<textarea name="caracteristicas" maxlength="1000"></textarea></label></div><button class="botao-principal" type="submit">Criar viatura</button></form></details>
                 <form class="barra-filtros" method="get"><input type="hidden" name="secao" value="viaturas"><label>Pesquisar<input type="search" name="q" value="<?= escaparAdministracao($pesquisa) ?>" placeholder="Matrícula, tipo ou capacidade"></label><label>Estado<select name="estado"><option value="">Todas</option><option value="ativo">Ativas</option><option value="inativo">Desativadas</option></select></label><button type="submit">Filtrar</button></form>
+                <div class="resumo-filtros" role="status"><strong><?= count($viaturas) ?></strong> <?= count($viaturas) === 1 ? 'viatura encontrada' : 'viaturas encontradas' ?><?= ($pesquisa !== '' || $estadoFiltro !== '') ? ' <a href="./administrador.php?secao=viaturas">Limpar filtros</a>' : '' ?></div>
                 <?php if (!$viaturas): ?><p class="estado-vazio">Nenhuma viatura corresponde aos filtros.</p><?php else: ?><div class="tabela-responsiva"><table><thead><tr><th>Viatura</th><th>Tipo</th><th>Motorista</th><th>Capacidade</th><th>Estado</th><th>Ações</th></tr></thead><tbody><?php foreach ($viaturas as $viatura): ?><tr><td><strong><?= escaparAdministracao($viatura['matricula']) ?></strong></td><td><?= escaparAdministracao($nomesServicos[$viatura['tipo']] ?? $viatura['tipo']) ?></td><td><?= escaparAdministracao($viatura['motorista_nome'] ?: 'Sem associação') ?></td><td><?= escaparAdministracao($viatura['capacidade']) ?></td><td><?= $viatura['estado'] === 'ativo' ? 'Ativa' : 'Desativada' ?></td><td><details class="acao-inline"><summary>Editar</summary><form method="post"><input type="hidden" name="csrf_token" value="<?= escaparAdministracao($_SESSION['csrf_admin']) ?>"><input type="hidden" name="acao" value="editar_viatura"><input type="hidden" name="id" value="<?= (int) $viatura['id'] ?>"><label>Tipo<select name="tipo"><option value="reboque" <?= $viatura['tipo']==='reboque'?'selected':'' ?>>Reboque</option><option value="autocarro" <?= $viatura['tipo']==='autocarro'?'selected':'' ?>>Autocarro</option><option value="materiais" <?= $viatura['tipo']==='materiais'?'selected':'' ?>>Materiais</option></select></label><label>Matrícula<input name="matricula" value="<?= escaparAdministracao($viatura['matricula']) ?>"></label><label>Capacidade<input name="capacidade" value="<?= escaparAdministracao($viatura['capacidade']) ?>"></label><label>Motorista<select name="motorista_id"><option value="">Sem associação</option><?php foreach ($todosMotoristas as $motorista): ?><option value="<?= (int) $motorista['id'] ?>" <?= (int)$viatura['motorista_id'] === (int)$motorista['id']?'selected':'' ?>><?= escaparAdministracao($motorista['nome']) ?></option><?php endforeach; ?></select></label><label>Características<textarea name="caracteristicas" maxlength="1000"><?= escaparAdministracao((string) $viatura['caracteristicas']) ?></textarea></label><button type="submit">Guardar</button></form></details><form method="post" class="acao-confirmada"><input type="hidden" name="csrf_token" value="<?= escaparAdministracao($_SESSION['csrf_admin']) ?>"><input type="hidden" name="acao" value="desativar_viatura"><input type="hidden" name="id" value="<?= (int) $viatura['id'] ?>"><input type="hidden" name="estado" value="<?= $viatura['estado'] === 'ativo' ? 'inativo' : 'ativo' ?>"><button type="submit" data-confirmacao="<?= $viatura['estado'] === 'ativo' ? 'Desativar esta viatura e preservar o histórico?' : 'Reativar esta viatura?' ?>"><?= $viatura['estado'] === 'ativo' ? 'Desativar' : 'Reativar' ?></button></form></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
             <?php endif; ?>
 
             <?php if ($secao === 'pedidos'): ?>
                 <div class="titulo-admin"><p>Operação</p><h1>Pedidos e viagens</h1></div>
                 <form class="barra-filtros" method="get"><input type="hidden" name="secao" value="pedidos"><label>Pesquisar<input type="search" name="q" value="<?= escaparAdministracao($pesquisa) ?>" placeholder="Cliente, origem ou destino"></label><label>Estado<select name="estado"><option value="">Todos</option><?php foreach ($nomesEstados as $valor => $nome): ?><option value="<?= $valor ?>" <?= $estadoFiltro === $valor ? 'selected' : '' ?>><?= $nome ?></option><?php endforeach; ?></select></label><button type="submit">Filtrar</button></form>
-                <?php if (!$pedidos): ?><p class="estado-vazio">Nenhum pedido corresponde aos filtros.</p><?php else: ?><div class="lista-pedidos-admin"><?php foreach ($pedidos as $pedido): ?><article class="pedido-admin"><div class="pedido-admin-cabecalho"><div><strong><?= escaparAdministracao($nomesServicos[$pedido['servico']] ?? $pedido['servico']) ?> · #<?= (int) $pedido['id'] ?></strong><span><?= escaparAdministracao($pedido['nome_completo']) ?></span></div><span class="estado-etiqueta"><?= escaparAdministracao($nomesEstados[$pedido['estado']] ?? $pedido['estado']) ?></span></div><p><strong>Percurso:</strong> <?= escaparAdministracao($pedido['origem']) ?> → <?= escaparAdministracao($pedido['destino']) ?></p><p><strong>Data do serviço:</strong> <?= escaparAdministracao(date('d/m/Y H:i', strtotime($pedido['data_hora']))) ?></p><?php $detalhes = json_decode((string) $pedido['detalhes'], true); if (is_array($detalhes)): ?><p><strong>Detalhes:</strong> <?= escaparAdministracao(json_encode($detalhes, JSON_UNESCAPED_UNICODE)) ?></p><?php endif; ?><form method="post" class="formulario-pedido-admin"><input type="hidden" name="csrf_token" value="<?= escaparAdministracao($_SESSION['csrf_admin']) ?>"><input type="hidden" name="acao" value="atualizar_pedido"><input type="hidden" name="id" value="<?= (int) $pedido['id'] ?>"><label>Estado<select name="estado"><?php foreach ($nomesEstados as $valor => $nome): ?><option value="<?= $valor ?>" <?= $pedido['estado'] === $valor ? 'selected' : '' ?>><?= $nome ?></option><?php endforeach; ?></select></label><label>Motorista<select name="motorista_id"><option value="">Sem motorista</option><?php foreach ($todosMotoristas as $motorista): ?><option value="<?= (int) $motorista['id'] ?>" <?= (int) $pedido['motorista_id'] === (int) $motorista['id'] ? 'selected' : '' ?>><?= escaparAdministracao($motorista['nome']) ?></option><?php endforeach; ?></select></label><label>Valor estimado (Kz)<input type="number" name="valor_estimado" min="0" step="0.01" value="<?= escaparAdministracao((string) ($pedido['valor_estimado'] ?? '')) ?>"></label><button type="submit">Atualizar pedido</button></form></article><?php endforeach; ?></div><?php endif; ?>
+                <div class="resumo-filtros" role="status"><strong><?= count($pedidos) ?></strong> <?= count($pedidos) === 1 ? 'pedido encontrado' : 'pedidos encontrados' ?><?= ($pesquisa !== '' || $estadoFiltro !== '') ? ' <a href="./administrador.php?secao=pedidos">Limpar filtros</a>' : '' ?></div>
+                <?php if (!$pedidos): ?><p class="estado-vazio">Nenhum pedido corresponde aos filtros.</p><?php else: ?><div class="lista-pedidos-admin"><?php foreach ($pedidos as $pedido): ?><article class="pedido-admin"><div class="pedido-admin-cabecalho"><div><strong><?= escaparAdministracao($nomesServicos[$pedido['servico']] ?? $pedido['servico']) ?> · #<?= (int) $pedido['id'] ?></strong><span><?= escaparAdministracao($pedido['nome_completo']) ?></span></div><span class="estado-etiqueta estado-<?= escaparAdministracao((string) $pedido['estado']) ?>"><?= escaparAdministracao($nomesEstados[$pedido['estado']] ?? $pedido['estado']) ?></span></div><p><strong>Percurso:</strong> <?= escaparAdministracao($pedido['origem']) ?> → <?= escaparAdministracao($pedido['destino']) ?></p><p><strong>Data do serviço:</strong> <?= escaparAdministracao(date('d/m/Y H:i', strtotime($pedido['data_hora']))) ?></p><?php $detalhes = json_decode((string) $pedido['detalhes'], true); if (is_array($detalhes)): ?><p><strong>Detalhes:</strong> <?= escaparAdministracao(json_encode($detalhes, JSON_UNESCAPED_UNICODE)) ?></p><?php endif; ?><form method="post" class="formulario-pedido-admin"><input type="hidden" name="csrf_token" value="<?= escaparAdministracao($_SESSION['csrf_admin']) ?>"><input type="hidden" name="acao" value="atualizar_pedido"><input type="hidden" name="id" value="<?= (int) $pedido['id'] ?>"><label>Estado<select name="estado"><?php foreach ($nomesEstados as $valor => $nome): ?><option value="<?= $valor ?>" <?= $pedido['estado'] === $valor ? 'selected' : '' ?>><?= $nome ?></option><?php endforeach; ?></select></label><label>Motorista<select name="motorista_id"><option value="">Sem motorista</option><?php foreach ($todosMotoristas as $motorista): ?><option value="<?= (int) $motorista['id'] ?>" <?= (int) $pedido['motorista_id'] === (int) $motorista['id'] ? 'selected' : '' ?>><?= escaparAdministracao($motorista['nome']) ?></option><?php endforeach; ?></select></label><label>Valor estimado (Kz)<input type="number" name="valor_estimado" min="0" step="0.01" value="<?= escaparAdministracao((string) ($pedido['valor_estimado'] ?? '')) ?>"></label><button type="submit">Atualizar pedido</button></form></article><?php endforeach; ?></div><?php endif; ?>
             <?php endif; ?>
         </main>
     </div>
+    <dialog class="dialogo-confirmacao" id="dialogo-confirmacao" aria-labelledby="titulo-confirmacao">
+        <div class="dialogo-confirmacao-conteudo">
+            <h2 id="titulo-confirmacao">Confirmar ação</h2>
+            <p id="texto-confirmacao">Tem a certeza?</p>
+            <div class="dialogo-confirmacao-acoes">
+                <button type="button" id="cancelar-confirmacao">Cancelar</button>
+                <button type="button" class="confirmar-acao" id="confirmar-acao">Confirmar</button>
+            </div>
+        </div>
+    </dialog>
     <?php if ($secao === 'painel'): ?>
         <script src="./public/js/chart.js?v=<?= filemtime(__DIR__ . '/public/js/chart.js') ?>" defer></script>
     <?php endif; ?>

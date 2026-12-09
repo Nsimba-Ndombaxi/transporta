@@ -193,11 +193,11 @@ a:focus-visible {
   position: absolute;
   z-index: 0;
   inset: 0 0 0 auto;
-  width: 50%;
+  width: 60%;
   overflow: hidden;
   pointer-events: none;
   background-image: url("../img/img4.png");
-  background-position: center center;
+  background-position: center right;
   background-size: cover;
 }
 

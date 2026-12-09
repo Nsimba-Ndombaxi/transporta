@@ -1,28 +1,74 @@
 (() => {
   const botaoMenu = document.getElementById("botao-menu");
   const barraLateral = document.getElementById("barra-lateral");
+  const fundoMenu = document.getElementById("fundo-menu");
+
+  const fecharMenu = () => {
+    barraLateral?.classList.remove("aberta");
+    fundoMenu?.classList.remove("visivel");
+    botaoMenu?.setAttribute("aria-expanded", "false");
+  };
 
   if (botaoMenu && barraLateral) {
     botaoMenu.addEventListener("click", () => {
-      const aberta = barraLateral.classList.toggle("aberta");
+      const aberta = !barraLateral.classList.contains("aberta");
+      barraLateral.classList.toggle("aberta", aberta);
+      fundoMenu?.classList.toggle("visivel", aberta);
       botaoMenu.setAttribute("aria-expanded", String(aberta));
+    });
+    fundoMenu?.addEventListener("click", fecharMenu);
+    document.addEventListener("keydown", (evento) => {
+      if (evento.key === "Escape") fecharMenu();
+    });
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 760) fecharMenu();
     });
   }
 
-  document.querySelectorAll(".acao-confirmada").forEach((formulario) => {
-    formulario.addEventListener("submit", (evento) => {
-      const botao = formulario.querySelector("button[type='submit']");
-      const mensagem = botao?.dataset.confirmacao;
-      if (mensagem && !window.confirm(mensagem)) {
+  const dialogo = document.getElementById("dialogo-confirmacao");
+  const textoConfirmacao = document.getElementById("texto-confirmacao");
+  const cancelarConfirmacao = document.getElementById("cancelar-confirmacao");
+  const confirmarAcao = document.getElementById("confirmar-acao");
+  let formularioConfirmado = null;
+
+  if (dialogo && textoConfirmacao && cancelarConfirmacao && confirmarAcao) {
+    document.querySelectorAll(".acao-confirmada").forEach((formulario) => {
+      formulario.addEventListener("submit", (evento) => {
         evento.preventDefault();
-        return;
-      }
+        const botao = formulario.querySelector("button[type='submit']");
+        const mensagem = botao?.dataset.confirmacao;
+        if (!mensagem) {
+          formulario.submit();
+          return;
+        }
+        formularioConfirmado = formulario;
+        textoConfirmacao.textContent = mensagem;
+        dialogo.showModal();
+      });
+    });
+
+    cancelarConfirmacao.addEventListener("click", () => {
+      formularioConfirmado = null;
+      dialogo.close();
+    });
+
+    confirmarAcao.addEventListener("click", () => {
+      if (!formularioConfirmado) return;
+      const formulario = formularioConfirmado;
+      const botao = formulario.querySelector("button[type='submit']");
+      formularioConfirmado = null;
+      dialogo.close();
       if (botao) {
         botao.disabled = true;
         botao.textContent = "A processar...";
       }
+      formulario.submit();
     });
-  });
+
+    dialogo.addEventListener("cancel", () => {
+      formularioConfirmado = null;
+    });
+  }
 
   document.querySelectorAll("main form").forEach((formulario) => {
     formulario.addEventListener("submit", () => {
