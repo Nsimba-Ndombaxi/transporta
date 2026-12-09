@@ -219,15 +219,10 @@ $dadosMapa = [
             </section>
         </section>
 
-        <section class="painel-mapa" aria-labelledby="titulo-mapa" data-localizacoes="<?= escaparHome(json_encode($dadosMapa, JSON_THROW_ON_ERROR)) ?>">
-            <div class="cabecalho-mapa">
-                <div>
-                    <p class="sobretitulo-pedido">Acompanhe o percurso</p>
-                    <h2 id="titulo-mapa">Mapa</h2>
-                    <p id="estado-mapa">O trajeto calculado será apresentado neste mapa.</p>
-                </div>
-                <span class="selo-mapa"><span aria-hidden="true"></span> OpenStreetMap</span>
-            </div>
+        <section class="painel-mapa" aria-label="Mapa e informações da rota" data-localizacoes="<?= escaparHome(json_encode($dadosMapa, JSON_THROW_ON_ERROR)) ?>">
+            <p class="estado-mapa-oculto" id="estado-mapa" role="status" aria-live="polite">
+                O trajeto calculado será apresentado neste mapa.
+            </p>
             <div id="mapa" role="region" aria-label="Mapa da rota entre a origem e o destino"></div>
             <ul class="legenda-mapa" aria-label="Legenda do mapa">
                 <li><span class="legenda-ponto legenda-origem" aria-hidden="true"></span>Origem</li>
@@ -252,7 +247,7 @@ $dadosMapa = [
                     <div class="resumo-metrica resumo-metrica-duracao"><dt>Tempo estimado</dt><dd id="resumo-duracao"></dd></div>
                 </dl>
             </section>
-            <p class="nota-mapa">As localidades são pesquisadas pelo Nominatim e OpenStreetMap. A rota e as estimativas são fornecidas pelo OSRM.</p>
+
         </section>
     </main>
 
