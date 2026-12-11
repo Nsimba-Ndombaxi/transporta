@@ -1,6 +1,9 @@
 <?php
 require_once __DIR__ . '/model/admin.php';
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+
 exigirAdministrador();
 
 $pdo = null;
@@ -35,7 +38,9 @@ if (!$bancoDisponivel && $erro === '') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!hash_equals($_SESSION['csrf_admin'], valorPostAdministracao('csrf_token'))) {
+    $tokenSessao = $_SESSION['csrf_admin'] ?? '';
+    $tokenRecebido = valorPostAdministracao('csrf_token');
+    if (!is_string($tokenSessao) || $tokenSessao === '' || !hash_equals($tokenSessao, $tokenRecebido)) {
         $_SESSION['erro_admin'] = 'A sessão expirou. Atualize a página e tente novamente.';
         header('Location: ./administrador.php?secao=' . urlencode($secao));
         exit;

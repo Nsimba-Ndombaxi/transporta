@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/sessao.php';
 iniciarSessaoSegura();
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 
 if (empty($_SESSION['csrf_home'])) {
     $_SESSION['csrf_home'] = bin2hex(random_bytes(32));
@@ -77,7 +79,9 @@ function criarTabelaPedidos(PDO $pdo): void
 require_once __DIR__ . '/admin.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'], $_POST['senha'])) {
-    if (!hash_equals($_SESSION['csrf_home'], valorPostHome('csrf_token'))) {
+    $tokenSessao = $_SESSION['csrf_home'] ?? '';
+    $tokenRecebido = valorPostHome('csrf_token');
+    if (!is_string($tokenSessao) || $tokenSessao === '' || !hash_equals($tokenSessao, $tokenRecebido)) {
         $_SESSION['erro_login'] = 'A sessão expirou. Atualize a página e tente novamente.';
         header('Location: ./login.php');
         exit;

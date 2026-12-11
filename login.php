@@ -2,6 +2,8 @@
 
 require_once __DIR__ . '/model/sessao.php';
 iniciarSessaoSegura();
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 
 
 if (empty($_SESSION['csrf_home'])) {
@@ -22,7 +24,6 @@ unset($_SESSION['erro_login']);
     <link rel="icon" href="./public/img/transporta-favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="./public/css/style.css">
     <link rel="stylesheet" href="./public/css/login.css">
-    
     <title>Iniciar sessão | Transporta</title>
 </head>
 
