@@ -12,6 +12,7 @@
   const origemLongitude = document.getElementById("origem-longitude");
   const destinoLatitude = document.getElementById("destino-latitude");
   const destinoLongitude = document.getElementById("destino-longitude");
+  const rotaGeojson = document.getElementById("rota-geojson");
   const botaoRota = document.getElementById("encontrar-rota");
   const estadoRota = document.getElementById("estado-rota");
   const estadoMapa = document.getElementById("estado-mapa");
@@ -74,6 +75,7 @@
     origemLongitude.value = "";
     destinoLatitude.value = "";
     destinoLongitude.value = "";
+    rotaGeojson.value = "";
   }
 
   function limparRota(mensagem) {
@@ -365,6 +367,7 @@
       origemLongitude.value = String(origem.longitude);
       destinoLatitude.value = String(destino.latitude);
       destinoLongitude.value = String(destino.longitude);
+      rotaGeojson.value = JSON.stringify(rota.geometry);
       atualizarEstadoRota("Rota encontrada com sucesso!");
       estadoMapa.textContent = "Trajeto calculado entre a origem e o destino.";
     } catch (erro) {

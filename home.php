@@ -66,6 +66,7 @@ $dadosMapa = [
                 <input type="hidden" name="origem_longitude" id="origem-longitude" value="">
                 <input type="hidden" name="destino_latitude" id="destino-latitude" value="">
                 <input type="hidden" name="destino_longitude" id="destino-longitude" value="">
+                <input type="hidden" name="rota_geojson" id="rota-geojson" value="">
 
                 <fieldset class="grupo-servicos">
                     <legend>1. Escolha o serviço</legend>

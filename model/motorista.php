@@ -11,6 +11,7 @@ function criarEstruturaMotorista(PDO $pdo): void
         'origem_longitude' => 'DECIMAL(10, 7) NULL',
         'destino_latitude' => 'DECIMAL(10, 7) NULL',
         'destino_longitude' => 'DECIMAL(10, 7) NULL',
+        'rota_geojson' => 'MEDIUMTEXT NULL',
     ] as $coluna => $definicao) {
         if (!colunaExisteAdministracao($pdo, 'pedidos', $coluna)) {
             $pdo->exec("ALTER TABLE pedidos ADD COLUMN {$coluna} {$definicao}");
@@ -133,6 +134,62 @@ function detalhesDoPedidoMotorista(string $detalhes): array
 {
     $dados = json_decode($detalhes, true);
     return is_array($dados) ? $dados : [];
+}
+
+function validarGeometriaRotaMotorista(string $rota): ?array
+{
+    if ($rota === '' || strlen($rota) > 500000) {
+        return null;
+    }
+
+    try {
+        $geometria = json_decode($rota, true, 512, JSON_THROW_ON_ERROR);
+    } catch (JsonException $erro) {
+        return null;
+    }
+
+    if (
+        !is_array($geometria)
+        || ($geometria['type'] ?? null) !== 'LineString'
+        || !is_array($geometria['coordinates'] ?? null)
+        || count($geometria['coordinates']) < 2
+        || count($geometria['coordinates']) > 20000
+    ) {
+        return null;
+    }
+
+    $coordenadasValidadas = [];
+    foreach ($geometria['coordinates'] as $coordenada) {
+        if (
+            !is_array($coordenada)
+            || count($coordenada) !== 2
+            || !isset($coordenada[0], $coordenada[1])
+            || !is_numeric($coordenada[0])
+            || !is_numeric($coordenada[1])
+        ) {
+            return null;
+        }
+
+        $longitude = (float) $coordenada[0];
+        $latitude = (float) $coordenada[1];
+        if (
+            !is_finite($longitude)
+            || !is_finite($latitude)
+            || $longitude < -180
+            || $longitude > 180
+            || $latitude < -90
+            || $latitude > 90
+        ) {
+            return null;
+        }
+
+        $coordenadasValidadas[] = [$longitude, $latitude];
+    }
+
+    return [
+        'type' => 'LineString',
+        'coordinates' => $coordenadasValidadas,
+    ];
 }
 
 function assinaturaPainelMotorista(string $disponibilidade, array $viagens, array $ofertas): string

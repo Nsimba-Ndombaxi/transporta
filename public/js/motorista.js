@@ -13,6 +13,22 @@
         ["{z}", "{x}", "{y}"].every((parte) =>
           configuracao.tiles.includes(parte),
         );
+      const rotaValida =
+        configuracao.rota?.type === "LineString" &&
+        Array.isArray(configuracao.rota.coordinates) &&
+        configuracao.rota.coordinates.length >= 2 &&
+        configuracao.rota.coordinates.length <= 20000 &&
+        configuracao.rota.coordinates.every(
+          (coordenada) =>
+            Array.isArray(coordenada) &&
+            coordenada.length === 2 &&
+            Number.isFinite(coordenada[0]) &&
+            Number.isFinite(coordenada[1]) &&
+            coordenada[0] >= -180 &&
+            coordenada[0] <= 180 &&
+            coordenada[1] >= -90 &&
+            coordenada[1] <= 90,
+        );
       const coordenadasValidas = coordenadas.every(
         (ponto) =>
           ponto &&
@@ -45,6 +61,28 @@
         })
         .addTo(instanciaMapa);
 
+      let camadaRota = null;
+      if (rotaValida) {
+        camadaRota = L.geoJSON(configuracao.rota, {
+          style: {
+            color: "#ffffff",
+            weight: 9,
+            opacity: 0.94,
+            lineCap: "round",
+            lineJoin: "round",
+          },
+        }).addTo(instanciaMapa);
+        L.geoJSON(configuracao.rota, {
+          style: {
+            color: "#2878c7",
+            weight: 5,
+            opacity: 0.96,
+            lineCap: "round",
+            lineJoin: "round",
+          },
+        }).addTo(instanciaMapa);
+      }
+
       const pontos = [
         {
           coordenadas: [
@@ -70,10 +108,18 @@
           .bindPopup(etiqueta);
       });
 
-      instanciaMapa.fitBounds(
-        L.featureGroup(marcadores).getBounds(),
-        { padding: [36, 36], maxZoom: 15, animate: false },
-      );
+      const limitesRota = camadaRota?.getBounds();
+      const limites = limitesRota?.isValid()
+        ? limitesRota
+        : L.featureGroup(marcadores).getBounds();
+      instanciaMapa.fitBounds(limites, {
+        padding: [36, 36],
+        maxZoom: 15,
+        animate: false,
+      });
+      estadoMapa.textContent = rotaValida
+        ? "Trajeto calculado no pedido do cliente. Confirme as moradas com o cliente."
+        : "O pedido não inclui uma rota válida; o mapa mostra apenas a origem e o destino.";
     } catch (erro) {
       estadoMapa.textContent =
         "O mapa não está disponível. Consulte as moradas da origem e do destino acima.";

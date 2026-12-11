@@ -108,6 +108,7 @@ try {
             'SELECT p.id, p.servico, p.estado, p.origem, p.destino, p.data_hora,
                     p.detalhes, p.valor_estimado, p.origem_latitude, p.origem_longitude,
                     p.destino_latitude, p.destino_longitude,
+                    p.rota_geojson,
                     c.nome_completo AS cliente_nome, c.telefone AS cliente_telefone
              FROM pedidos p
              INNER JOIN clientes c ON c.id = p.cliente_id
@@ -156,6 +157,12 @@ try {
         $viagemAtiva = $viagensAtivas[0] ?? null;
         $tileUrl = trim((string) ($_ENV['MAP_TILE_URL'] ?? ''));
         $atribuicaoMapa = trim((string) ($_ENV['MAP_ATTRIBUTION'] ?? ''));
+        if ($tileUrl === '') {
+            $tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        }
+        if ($atribuicaoMapa === '') {
+            $atribuicaoMapa = '© OpenStreetMap contributors';
+        }
         $urlTilesValida = preg_match('/^https:\/\//i', $tileUrl)
             && strpos($tileUrl, '{z}') !== false
             && strpos($tileUrl, '{x}') !== false
@@ -178,6 +185,7 @@ try {
             $dadosMapa = [
                 'tiles' => $tileUrl,
                 'atribuicao' => $atribuicaoMapa,
+                'rota' => validarGeometriaRotaMotorista((string) $viagemAtiva['rota_geojson']),
                 'origem' => [
                     'latitude' => (float) $viagemAtiva['origem_latitude'],
                     'longitude' => (float) $viagemAtiva['origem_longitude'],

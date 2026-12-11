@@ -176,7 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'], $_POST['senh
     } catch (PDOException $erro) {
         error_log($erro->getMessage());
         $_SESSION['erro_login'] = 'Não foi possível iniciar sessão agora. Tente novamente.';
-        header('Location: ' . $paginaLogin);
+        header('Location: ./login.php');
         exit;
     }
 }
@@ -262,6 +262,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
         ) {
             $errosPedido['destino'] = 'Selecione uma sugestão válida para o destino.';
         }
+        $geometriaRota = validarGeometriaRotaMotorista(valorPostHome('rota_geojson'));
+        if ($geometriaRota === null) {
+            $errosPedido['geral'] = 'Calcule uma rota válida antes de enviar o pedido.';
+        }
         if (valorPostHome('opcao_transporte') !== 'analise') {
             $errosPedido['opcao_transporte'] = 'Selecione a opção de pedido de orçamento.';
         }
@@ -337,13 +341,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
                         (
                             cliente_id, servico, origem, destino, data_hora, detalhes,
                             origem_latitude, origem_longitude, destino_latitude, destino_longitude,
-                            latitude_cliente, longitude_cliente, gps_autorizado
+                            rota_geojson, latitude_cliente, longitude_cliente, gps_autorizado
                         )
                         VALUES
                         (
                             :cliente_id, :servico, :origem, :destino, :data_hora, :detalhes,
                             :origem_latitude, :origem_longitude, :destino_latitude, :destino_longitude,
-                            :latitude_cliente, :longitude_cliente, :gps_autorizado
+                            :rota_geojson, :latitude_cliente, :longitude_cliente, :gps_autorizado
                         )'
                     );
                     $inserirPedido->execute([
@@ -357,6 +361,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
                         'origem_longitude' => $origemLongitude,
                         'destino_latitude' => $destinoLatitude,
                         'destino_longitude' => $destinoLongitude,
+                        'rota_geojson' => json_encode($geometriaRota, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
                         'latitude_cliente' => $gpsAutorizado && $temCoordenadas ? $latitude : null,
                         'longitude_cliente' => $gpsAutorizado && $temCoordenadas ? $longitude : null,
                         'gps_autorizado' => $gpsAutorizado && $temCoordenadas ? 1 : 0,
