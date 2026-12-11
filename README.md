@@ -37,3 +37,21 @@ Convenções do projeto
 Usar português nos textos da interface e, conforme a observação do projeto, nomes de variáveis, funções, classes CSS e IDs em português.
 Reaproveitar a estrutura atual (model/, public/css/, public/js/ e index.php) e propor novas pastas apenas quando forem necessárias.
 Manter credenciais fora dos ficheiros públicos e usar consultas preparadas com PDO.
+
+## Área do motorista
+
+As contas de motorista são criadas pelo administrador. Todos iniciam sessão em `login.php` apenas com e-mail e senha; o servidor verifica as credenciais e encaminha a pessoa para a área correspondente à conta. `motorista.php` é a área autenticada e não disponibiliza um formulário de login próprio. Não existe registo público de motoristas. As ofertas são encaminhadas sequencialmente por ordem de criação da conta e só para motoristas ativos, disponíveis e com viatura ativa do tipo solicitado. Para aluguer de autocarro, registe a capacidade com o número de lugares, por exemplo `30 passageiros`.
+
+O prazo de 60 segundos é comparado com a hora do MySQL, não com o relógio do navegador. A área do motorista consulta o servidor periodicamente e `bin/processar-pedidos.php` processa ofertas expiradas mesmo quando o motorista não tem o painel aberto. Em produção, configure o Agendador de Tarefas do Windows ou cron para executar o script, por exemplo a cada minuto:
+
+```powershell
+C:\xampp\php\php.exe C:\xampp\htdocs\transporta\bin\processar-pedidos.php
+```
+
+O processamento também é tentado quando a área do motorista ou os pedidos do cliente são carregados. Sem o agendamento, a expiração será processada no próximo pedido ao servidor, podendo haver atraso na atribuição seguinte.
+
+### Configuração
+
+- Antes do primeiro acesso administrativo, configure `ADMIN_BOOTSTRAP_EMAIL` e `ADMIN_BOOTSTRAP_PASSWORD` no `.env` local com credenciais únicas; a senha deve ter pelo menos 12 caracteres. Não publique o `.env`.
+- Para mostrar um mapa na viagem do motorista, configure `MAP_TILE_URL` com um URL HTTPS de tiles autorizado pelo fornecedor, incluindo `{z}`, `{x}` e `{y}`, e preencha `MAP_ATTRIBUTION`. Sem ambos, ou sem coordenadas de origem e destino guardadas no pedido, a página mostra as moradas e informa que o mapa não está disponível.
+- O mapa usa as coordenadas validadas no cálculo de rota do pedido. A localização GPS do motorista, notificações push e pagamentos não são simulados nem ativados por esta configuração.

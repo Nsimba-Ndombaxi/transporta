@@ -51,6 +51,42 @@ function clienteEstaAtivo(PDO $pdo, int $clienteId): bool
     return $cliente !== false && (int) $cliente['bloqueado'] === 0;
 }
 
+function obterCorrespondenciasCredenciais(PDO $pdo, string $email, string $senha): array
+{
+    $consultas = [
+        'administrador' => [
+            'sql' => 'SELECT id, senha_hash FROM administradores WHERE email = :email LIMIT 1',
+            'parametros' => [],
+        ],
+        'motorista' => [
+            'sql' => 'SELECT id, senha_hash FROM motoristas WHERE email = :email AND estado = :estado LIMIT 1',
+            'parametros' => ['estado' => 'ativo'],
+        ],
+        'cliente' => [
+            'sql' => 'SELECT id, nome_completo, senha_hash FROM clientes
+                      WHERE email = :email AND bloqueado = :bloqueado LIMIT 1',
+            'parametros' => ['bloqueado' => 0],
+        ],
+    ];
+    $correspondencias = [];
+
+    foreach ($consultas as $perfil => $dadosConsulta) {
+        $consulta = $pdo->prepare($dadosConsulta['sql']);
+        $consulta->execute(['email' => $email] + $dadosConsulta['parametros']);
+        $conta = $consulta->fetch(PDO::FETCH_ASSOC);
+
+        if (
+            $conta
+            && password_verify($senha, (string) $conta['senha_hash'])
+            && !($perfil === 'administrador' && hash_equals('12345678', $senha))
+        ) {
+            $correspondencias[$perfil] = $conta;
+        }
+    }
+
+    return $correspondencias;
+}
+
 function criarTabelaPedidos(PDO $pdo): void
 {
     $pdo->exec(
@@ -77,6 +113,7 @@ function criarTabelaPedidos(PDO $pdo): void
 }
 
 require_once __DIR__ . '/admin.php';
+require_once __DIR__ . '/motorista.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'], $_POST['senha'])) {
     $tokenSessao = $_SESSION['csrf_home'] ?? '';
@@ -95,23 +132,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'], $_POST['senh
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         criarEstruturaAdministrativa($pdo);
 
-        if (tentarLoginAdministrador($pdo, $email, $senha)) {
-            header('Location: ./administrador.php');
-            exit;
-        }
-
-        $consultaCliente = $pdo->prepare(
-            'SELECT id, nome_completo, senha_hash, bloqueado FROM clientes WHERE email = :email LIMIT 1'
-        );
-        $consultaCliente->execute(['email' => $email]);
-        $cliente = $consultaCliente->fetch(PDO::FETCH_ASSOC);
-
-        if (!$cliente || (int) ($cliente['bloqueado'] ?? 0) === 1 || !password_verify($senha, $cliente['senha_hash'])) {
-            $_SESSION['erro_login'] = 'E-mail ou senha inválidos, ou conta bloqueada.';
+        $correspondencias = obterCorrespondenciasCredenciais($pdo, $email, $senha);
+        if (count($correspondencias) !== 1) {
+            $_SESSION['erro_login'] = count($correspondencias) > 1
+                ? 'Estas credenciais correspondem a mais de uma conta. Contacte a administração.'
+                : 'E-mail ou senha inválidos, ou conta indisponível.';
             header('Location: ./login.php');
             exit;
         }
 
+        $perfil = array_key_first($correspondencias);
+        if ($perfil === 'administrador' && tentarLoginAdministrador($pdo, $email, $senha)) {
+            header('Location: ./administrador.php');
+            exit;
+        }
+
+        if ($perfil === 'motorista' && tentarLoginMotorista($pdo, $email, $senha)) {
+            header('Location: ./motorista.php');
+            exit;
+        }
+
+        if ($perfil !== 'cliente') {
+            $_SESSION['erro_login'] = 'E-mail ou senha inválidos, ou conta indisponível.';
+            header('Location: ./login.php');
+            exit;
+        }
+
+        $cliente = $correspondencias['cliente'];
         session_regenerate_id(true);
         $_SESSION['cliente_id'] = (int) $cliente['id'];
         $_SESSION['cliente_nome'] = $cliente['nome_completo'];
@@ -119,6 +166,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'], $_POST['senh
         unset(
             $_SESSION['administrador_id'],
             $_SESSION['administrador_nome'],
+            $_SESSION['motorista_id'],
+            $_SESSION['motorista_nome'],
+            $_SESSION['csrf_motorista'],
             $_SESSION['csrf_admin']
         );
         header('Location: ./home.php');
@@ -126,13 +176,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'], $_POST['senh
     } catch (PDOException $erro) {
         error_log($erro->getMessage());
         $_SESSION['erro_login'] = 'Não foi possível iniciar sessão agora. Tente novamente.';
-        header('Location: ./login.php');
+        header('Location: ' . $paginaLogin);
         exit;
     }
 }
 
 if (!empty($_SESSION['administrador_id'])) {
-    unset($_SESSION['cliente_id'], $_SESSION['cliente_nome']);
+    unset(
+        $_SESSION['cliente_id'],
+        $_SESSION['cliente_nome'],
+        $_SESSION['motorista_id'],
+        $_SESSION['motorista_nome'],
+        $_SESSION['csrf_motorista']
+    );
 }
 
 if (!empty($_SESSION['cliente_id'])) {
@@ -273,28 +329,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
                 require_once __DIR__ . '/conexao.php';
                 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
                 criarTabelaPedidos($pdo);
-                $inserirPedido = $pdo->prepare(
-                    'INSERT INTO pedidos
-                    (cliente_id, servico, origem, destino, data_hora, detalhes, latitude_cliente, longitude_cliente, gps_autorizado)
-                    VALUES
-                    (:cliente_id, :servico, :origem, :destino, :data_hora, :detalhes, :latitude, :longitude, :gps_autorizado)'
-                );
-                $inserirPedido->execute([
-                    'cliente_id' => (int) $_SESSION['cliente_id'],
-                    'servico' => $dadosPedido['servico'],
-                    'origem' => $dadosPedido['origem'],
-                    'destino' => $dadosPedido['destino'],
-                    'data_hora' => $dataHora->format('Y-m-d H:i:s'),
-                    'detalhes' => json_encode($detalhes, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                    'latitude' => $gpsAutorizado && $temCoordenadas ? $latitude : null,
-                    'longitude' => $gpsAutorizado && $temCoordenadas ? $longitude : null,
-                    'gps_autorizado' => $gpsAutorizado && $temCoordenadas ? 1 : 0,
-                ]);
+                criarEstruturaMotorista($pdo);
+                $pdo->beginTransaction();
+                try {
+                    $inserirPedido = $pdo->prepare(
+                        'INSERT INTO pedidos
+                        (
+                            cliente_id, servico, origem, destino, data_hora, detalhes,
+                            origem_latitude, origem_longitude, destino_latitude, destino_longitude,
+                            latitude_cliente, longitude_cliente, gps_autorizado
+                        )
+                        VALUES
+                        (
+                            :cliente_id, :servico, :origem, :destino, :data_hora, :detalhes,
+                            :origem_latitude, :origem_longitude, :destino_latitude, :destino_longitude,
+                            :latitude_cliente, :longitude_cliente, :gps_autorizado
+                        )'
+                    );
+                    $inserirPedido->execute([
+                        'cliente_id' => (int) $_SESSION['cliente_id'],
+                        'servico' => $dadosPedido['servico'],
+                        'origem' => $dadosPedido['origem'],
+                        'destino' => $dadosPedido['destino'],
+                        'data_hora' => $dataHora->format('Y-m-d H:i:s'),
+                        'detalhes' => json_encode($detalhes, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                        'origem_latitude' => $origemLatitude,
+                        'origem_longitude' => $origemLongitude,
+                        'destino_latitude' => $destinoLatitude,
+                        'destino_longitude' => $destinoLongitude,
+                        'latitude_cliente' => $gpsAutorizado && $temCoordenadas ? $latitude : null,
+                        'longitude_cliente' => $gpsAutorizado && $temCoordenadas ? $longitude : null,
+                        'gps_autorizado' => $gpsAutorizado && $temCoordenadas ? 1 : 0,
+                    ]);
 
-                $_SESSION['mensagem_pedido'] = 'Pedido enviado. O orçamento está pendente de confirmação e a viagem só será confirmada após a aceitação por um motorista elegível.';
+                    $pedidoId = (int) $pdo->lastInsertId();
+                    $ofertaCriada = atribuirPrimeiraOfertaMotorista($pdo, $pedidoId);
+                    $pdo->commit();
+                } catch (Throwable $erro) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    throw $erro;
+                }
+
+                $_SESSION['mensagem_pedido'] = $ofertaCriada
+                    ? 'Pedido enviado. O primeiro motorista elegível tem 60 segundos para responder; o orçamento será confirmado pela equipa.'
+                    : 'Pedido enviado, mas não há motorista elegível disponível neste momento.';
                 header('Location: ./home.php');
                 exit;
-            } catch (PDOException | JsonException $erro) {
+            } catch (PDOException | JsonException | InvalidArgumentException $erro) {
                 error_log($erro->getMessage());
                 $errosPedido['geral'] = 'Não foi possível guardar o pedido agora. Tente novamente.';
             }
@@ -306,6 +389,8 @@ if (!empty($_SESSION['cliente_id'])) {
     try {
         require_once __DIR__ . '/conexao.php';
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        criarEstruturaMotorista($pdo);
+        processarFilaMotoristas($pdo);
         criarTabelaPedidos($pdo);
         $consultaPedidos = $pdo->prepare(
             'SELECT id, servico, origem, destino, data_hora, estado, gps_autorizado,

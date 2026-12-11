@@ -1,0 +1,1064 @@
+:root {
+    --cor-destaque: #d72e3f;
+    --cor-destaque-escura: #b91f31;
+    --cor-fundo-motorista: #f5f7f8;
+    --cor-superficie-motorista: #ffffff;
+    --cor-texto-motorista: #20232a;
+    --cor-suave-motorista: #70777d;
+    --cor-escura-motorista: #162d3a;
+    --cor-verde-motorista: #557c64;
+    --cor-borda-motorista: #dde5e7;
+    --sombra-motorista: 0 16px 42px rgba(22, 45, 58, 0.08);
+}
+
+@font-face {
+    font-family: "jaldi";
+    src: url("../font/Jaldi-Regular.ttf");
+    font-display: swap;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body.pagina-motorista {
+    min-height: 100vh;
+    margin: 0;
+    background:
+        radial-gradient(circle at 90% 0, rgba(215, 46, 63, 0.06), transparent 340px),
+        var(--cor-fundo-motorista);
+    color: var(--cor-texto-motorista);
+    font-family: "jaldi", sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+}
+
+.pagina-motorista button,
+.pagina-motorista input,
+.pagina-motorista summary {
+    font: inherit;
+}
+
+.pagina-motorista button,
+.pagina-motorista summary,
+.pagina-motorista a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pagina-motorista button:focus-visible,
+.pagina-motorista a:focus-visible,
+.pagina-motorista input:focus-visible,
+.pagina-motorista summary:focus-visible {
+    outline: 3px solid rgba(215, 46, 63, 0.32);
+    outline-offset: 3px;
+}
+
+.atalho-conteudo-motorista {
+    position: fixed;
+    z-index: 20;
+    top: 12px;
+    left: 12px;
+    padding: 9px 14px;
+    transform: translateY(-160%);
+    border-radius: 9px;
+    background: var(--cor-escura-motorista);
+    color: white;
+    text-decoration: none;
+}
+
+.atalho-conteudo-motorista:focus {
+    transform: translateY(0);
+}
+
+.cabecalho-motorista {
+    min-height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 12px max(24px, calc((100% - 1220px) / 2));
+    background: rgba(255, 255, 255, 0.94);
+    border-bottom: 1px solid rgba(221, 229, 231, 0.8);
+}
+
+.marca-motorista {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--cor-escura-motorista);
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    text-decoration: none;
+}
+
+.marca-motorista img {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    object-fit: cover;
+}
+
+.ponto-marca-motorista {
+    color: var(--cor-destaque);
+}
+
+.acoes-cabecalho-motorista,
+.acoes-cabecalho-motorista form {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.nome-motorista {
+    color: var(--cor-suave-motorista);
+}
+
+.botao-sair-motorista,
+.link-voltar-motorista {
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 15px;
+    border: 1px solid var(--cor-borda-motorista);
+    border-radius: 10px;
+    background: white;
+    color: var(--cor-escura-motorista);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.botao-sair-motorista:hover,
+.link-voltar-motorista:hover {
+    border-color: var(--cor-escura-motorista);
+}
+
+.conteudo-motorista {
+    width: min(1120px, calc(100% - 40px));
+    margin: 0 auto;
+    padding: 46px 0 80px;
+}
+
+.aviso-motorista {
+    margin: 0 0 20px;
+    padding: 13px 17px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+}
+
+.aviso-erro-motorista {
+    border-color: #efc8cc;
+    background: #fff1f2;
+    color: #862532;
+}
+
+.aviso-sucesso-motorista {
+    border-color: #c9ded0;
+    background: #eff8f1;
+    color: #315a40;
+}
+
+.entrada-motorista {
+    min-height: min(690px, calc(100vh - 130px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 430px);
+    align-items: center;
+    gap: clamp(42px, 8vw, 110px);
+}
+
+.entrada-introducao-motorista {
+    max-width: 580px;
+    padding: 28px 0;
+}
+
+.etiqueta-motorista {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 16px;
+    color: var(--cor-verde-motorista);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.etiqueta-motorista > span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--cor-destaque);
+    box-shadow: 0 0 0 5px rgba(215, 46, 63, 0.1);
+}
+
+.entrada-introducao-motorista h1,
+.boas-vindas-motorista h1 {
+    max-width: 690px;
+    margin: 0;
+    color: var(--cor-escura-motorista);
+    font-size: clamp(40px, 5vw, 62px);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 1.04;
+}
+
+.entrada-introducao-motorista > p:not(.etiqueta-motorista),
+.boas-vindas-motorista > div > p:not(.etiqueta-motorista) {
+    max-width: 510px;
+    margin: 19px 0 0;
+    color: var(--cor-suave-motorista);
+    font-size: 19px;
+}
+
+.nota-acesso-motorista {
+    max-width: 455px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 40px;
+    padding: 17px 19px;
+    border: 1px solid rgba(85, 124, 100, 0.18);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--cor-escura-motorista);
+}
+
+.nota-acesso-motorista > span:first-child {
+    width: 25px;
+    height: 25px;
+    display: inline-grid;
+    flex: 0 0 25px;
+    place-items: center;
+    border-radius: 50%;
+    background: #eaf3ed;
+    color: var(--cor-verde-motorista);
+    font-weight: 700;
+}
+
+.cartao-login-motorista {
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+    padding: clamp(25px, 4vw, 38px);
+    border: 1px solid rgba(221, 229, 231, 0.85);
+    border-radius: 22px;
+    background: var(--cor-superficie-motorista);
+    box-shadow: var(--sombra-motorista);
+}
+
+.sobretitulo-motorista {
+    margin: 0 0 5px;
+    color: var(--cor-verde-motorista);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.cartao-login-motorista h2,
+.painel-disponibilidade h2,
+.cabecalho-secao-motorista h2,
+.cabecalho-cartao-viagem h2 {
+    margin: 0;
+    color: var(--cor-escura-motorista);
+    font-size: 28px;
+    line-height: 1.15;
+}
+
+.cartao-login-motorista > div > p:last-child {
+    margin: 7px 0 0;
+    color: var(--cor-suave-motorista);
+}
+
+.cartao-login-motorista label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--cor-escura-motorista);
+    font-weight: 700;
+}
+
+.cartao-login-motorista input {
+    width: 100%;
+    min-height: 49px;
+    padding: 10px 13px;
+    border: 1px solid var(--cor-borda-motorista);
+    border-radius: 10px;
+    background: #fbfcfc;
+    color: var(--cor-texto-motorista);
+}
+
+.cartao-login-motorista input:focus {
+    border-color: var(--cor-destaque);
+}
+
+.botao-principal-motorista,
+.botao-secundario-motorista,
+.botao-recusar-oferta {
+    min-height: 47px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 9px 18px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 160ms ease, transform 160ms ease, border-color 160ms ease;
+}
+
+.botao-principal-motorista {
+    background: var(--cor-destaque);
+    color: white;
+}
+
+.botao-principal-motorista:hover:not(:disabled) {
+    background: var(--cor-destaque-escura);
+    transform: translateY(-1px);
+}
+
+.botao-principal-motorista:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.cartao-login-motorista > .botao-principal-motorista {
+    width: 100%;
+    margin-top: 3px;
+}
+
+.botao-secundario-motorista {
+    border-color: var(--cor-borda-motorista);
+    background: white;
+    color: var(--cor-escura-motorista);
+}
+
+.botao-secundario-motorista:hover {
+    border-color: var(--cor-escura-motorista);
+}
+
+.botao-recusar-oferta {
+    border-color: var(--cor-borda-motorista);
+    background: #fff;
+    color: var(--cor-escura-motorista);
+}
+
+.botao-recusar-oferta:hover {
+    border-color: #e1aab0;
+    background: #fff5f6;
+    color: var(--cor-destaque-escura);
+}
+
+.link-ajuda-motorista {
+    align-self: center;
+    color: var(--cor-suave-motorista);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.boas-vindas-motorista {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 30px;
+    margin-bottom: 29px;
+}
+
+.boas-vindas-motorista h1 {
+    font-size: clamp(34px, 4vw, 47px);
+}
+
+.boas-vindas-motorista > div > p:not(.etiqueta-motorista) {
+    margin-top: 10px;
+    font-size: 17px;
+}
+
+.estado-disponibilidade {
+    min-height: 43px;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 14px;
+    border: 1px solid var(--cor-borda-motorista);
+    border-radius: 999px;
+    background: white;
+    color: var(--cor-escura-motorista);
+    font-weight: 700;
+}
+
+.ponto-disponibilidade {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #90999e;
+}
+
+.estado-disponivel .ponto-disponibilidade {
+    background: #3a9a62;
+    box-shadow: 0 0 0 4px rgba(58, 154, 98, 0.12);
+}
+
+.estado-em_servico .ponto-disponibilidade {
+    background: #db8a2f;
+    box-shadow: 0 0 0 4px rgba(219, 138, 47, 0.13);
+}
+
+.painel-disponibilidade,
+.cartao-viagem-ativa,
+.cartao-oferta-motorista,
+.secao-ofertas-motorista,
+.secao-historico-motorista {
+    border: 1px solid rgba(221, 229, 231, 0.9);
+    border-radius: 17px;
+    background: var(--cor-superficie-motorista);
+    box-shadow: 0 9px 26px rgba(22, 45, 58, 0.045);
+}
+
+.painel-disponibilidade {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    margin-bottom: 28px;
+    padding: 22px 25px;
+}
+
+.painel-disponibilidade h2 {
+    font-size: 23px;
+}
+
+.painel-disponibilidade > div:first-child > p:last-child {
+    margin: 6px 0 0;
+    color: var(--cor-suave-motorista);
+}
+
+.acoes-disponibilidade,
+.acoes-disponibilidade form {
+    display: flex;
+}
+
+.cartao-viagem-ativa {
+    margin: 0 0 28px;
+    padding: clamp(20px, 4vw, 32px);
+    border-top: 4px solid var(--cor-verde-motorista);
+}
+
+.cabecalho-cartao-viagem {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.etiqueta-estado-viagem {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #eaf3ed;
+    color: #315a40;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.grelha-percurso-motorista {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(32px, 0.15fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 13px;
+    background: #f7f9f9;
+}
+
+.ponto-percurso-motorista {
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.ponto-percurso-motorista > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.ponto-percurso-motorista small {
+    color: var(--cor-suave-motorista);
+    font-size: 14px;
+}
+
+.ponto-percurso-motorista strong {
+    overflow-wrap: anywhere;
+    color: var(--cor-escura-motorista);
+    font-size: 18px;
+}
+
+.marcador-percurso {
+    width: 13px;
+    height: 13px;
+    flex: 0 0 13px;
+    margin-top: 5px;
+    border: 3px solid white;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--cor-verde-motorista);
+}
+
+.marcador-destino {
+    box-shadow: 0 0 0 2px var(--cor-destaque);
+}
+
+.linha-percurso-motorista {
+    height: 1px;
+    border-top: 2px dashed #c5d0d3;
+}
+
+.grelha-informacao-viagem {
+    display: grid;
+    grid-template-columns: minmax(160px, 0.8fr) minmax(180px, 0.9fr) minmax(240px, 1.3fr);
+    gap: 17px;
+    margin: 21px 0;
+}
+
+.informacao-viagem {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 14px;
+    border: 1px solid #e8edef;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.rotulo-informacao-viagem {
+    color: var(--cor-suave-motorista);
+    font-size: 14px;
+}
+
+.informacao-viagem strong {
+    color: var(--cor-escura-motorista);
+    overflow-wrap: anywhere;
+}
+
+.informacao-cliente a {
+    color: var(--cor-destaque-escura);
+    font-weight: 700;
+    text-underline-offset: 3px;
+}
+
+.lista-detalhes-motorista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 13px;
+    color: var(--cor-texto-motorista);
+}
+
+.lista-detalhes-motorista > span {
+    overflow-wrap: anywhere;
+}
+
+.mapa-motorista-conteudo {
+    margin: 20px 0;
+}
+
+.mapa-viagem-motorista {
+    min-height: 280px;
+    overflow: hidden;
+    border: 1px solid var(--cor-borda-motorista);
+    border-radius: 13px;
+    background: #edf2f2;
+}
+
+.nota-mapa-motorista {
+    margin: 7px 0 0;
+    color: var(--cor-suave-motorista);
+    font-size: 14px;
+}
+
+.mapa-indisponivel-motorista {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin: 20px 0;
+    padding: 15px 17px;
+    border: 1px dashed #cbd6d9;
+    border-radius: 12px;
+    background: #f8fafa;
+    color: var(--cor-suave-motorista);
+}
+
+.mapa-indisponivel-motorista > span {
+    color: var(--cor-verde-motorista);
+    font-size: 26px;
+}
+
+.mapa-indisponivel-motorista p {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.mapa-indisponivel-motorista strong {
+    color: var(--cor-escura-motorista);
+}
+
+.formulario-etapa-viagem {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 17px;
+}
+
+.secao-ofertas-motorista,
+.secao-historico-motorista {
+    margin: 28px 0;
+    padding: clamp(20px, 4vw, 29px);
+}
+
+.cabecalho-secao-motorista {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.contador-ofertas {
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #f2f5f5;
+    color: var(--cor-suave-motorista);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.estado-atualizacao-motorista {
+    margin: -11px 0 17px;
+    color: var(--cor-suave-motorista);
+    font-size: 14px;
+}
+
+.estado-atualizacao-motorista[data-erro="true"] {
+    color: var(--cor-erro, #9d2936);
+}
+
+.grelha-ofertas-motorista {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    gap: 16px;
+}
+
+.cartao-oferta-motorista {
+    min-width: 0;
+    padding: 20px;
+    border-color: #e5ebed;
+    box-shadow: none;
+}
+
+.cabecalho-oferta-motorista {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cabecalho-oferta-motorista h3 {
+    margin: 5px 0 0;
+    color: var(--cor-escura-motorista);
+    font-size: 22px;
+}
+
+.etiqueta-oferta-pendente {
+    color: var(--cor-verde-motorista);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.prazo-oferta-motorista {
+    min-width: 102px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    background: #fff5e9;
+    color: #815217;
+    font-size: 14px;
+    text-align: center;
+}
+
+.prazo-oferta-motorista strong {
+    display: block;
+    font-size: 18px;
+}
+
+.percurso-oferta-motorista {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 5px;
+    color: var(--cor-escura-motorista);
+    font-weight: 700;
+}
+
+.percurso-oferta-motorista span {
+    overflow-wrap: anywhere;
+}
+
+.percurso-oferta-motorista span:last-child {
+    text-align: right;
+}
+
+.data-oferta-motorista {
+    margin: 5px 0 12px;
+    color: var(--cor-suave-motorista);
+}
+
+.nota-contacto-oferta {
+    margin: 15px 0;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: #f7f9f9;
+    color: var(--cor-suave-motorista);
+    font-size: 15px;
+}
+
+.acoes-oferta-motorista {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 17px;
+}
+
+.acoes-oferta-motorista form {
+    display: flex;
+}
+
+.estado-vazio-motorista {
+    padding: 30px 18px;
+    border: 1px dashed #d5dfe1;
+    border-radius: 13px;
+    background: #fafbfb;
+    text-align: center;
+}
+
+.icone-vazio-motorista {
+    width: 42px;
+    height: 42px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 13px;
+    background: #edf3ef;
+    color: var(--cor-verde-motorista);
+    font-size: 22px;
+}
+
+.estado-vazio-motorista h3 {
+    margin: 10px 0 0;
+    color: var(--cor-escura-motorista);
+    font-size: 20px;
+}
+
+.estado-vazio-motorista p,
+.texto-historico-vazio {
+    margin: 4px 0 0;
+    color: var(--cor-suave-motorista);
+}
+
+.historico-ofertas-motorista {
+    margin-top: 19px;
+    border-top: 1px solid #e8edef;
+    padding-top: 14px;
+}
+
+.historico-ofertas-motorista summary {
+    width: fit-content;
+    color: var(--cor-escura-motorista);
+    font-weight: 700;
+}
+
+.historico-ofertas-motorista ul {
+    display: grid;
+    gap: 8px;
+    margin: 13px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.historico-ofertas-motorista li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f7f9f9;
+}
+
+.historico-ofertas-motorista li strong {
+    color: var(--cor-suave-motorista);
+    font-size: 15px;
+    text-align: right;
+}
+
+.estado-oferta-expirado {
+    color: #815217 !important;
+}
+
+.estado-oferta-substituido {
+    color: #506d82 !important;
+}
+
+.tabela-historico-motorista {
+    border-top: 1px solid #e8edef;
+}
+
+.linha-historico-motorista {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    padding: 16px 4px;
+    border-bottom: 1px solid #e8edef;
+}
+
+.linha-historico-motorista > div:first-child {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.linha-historico-motorista > div:first-child strong {
+    color: var(--cor-escura-motorista);
+}
+
+.linha-historico-motorista > div:first-child span {
+    overflow-wrap: anywhere;
+    color: var(--cor-suave-motorista);
+}
+
+.linha-historico-motorista small {
+    color: #899196;
+}
+
+.valor-registado-motorista {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.valor-registado-motorista span,
+.nota-valores-motorista {
+    color: var(--cor-suave-motorista);
+    font-size: 14px;
+}
+
+.valor-registado-motorista strong {
+    color: var(--cor-verde-motorista);
+    font-size: 19px;
+}
+
+.nota-valores-motorista {
+    margin: 13px 0 0;
+}
+
+@media (max-width: 760px) {
+    .cabecalho-motorista {
+        min-height: 68px;
+        padding: 10px 20px;
+    }
+
+    .conteudo-motorista {
+        width: min(100% - 32px, 600px);
+        padding-top: 30px;
+    }
+
+    .entrada-motorista {
+        min-height: auto;
+        grid-template-columns: 1fr;
+        gap: 23px;
+        padding: 20px 0 40px;
+    }
+
+    .entrada-introducao-motorista {
+        padding: 0;
+    }
+
+    .entrada-introducao-motorista h1 {
+        font-size: clamp(38px, 10vw, 54px);
+    }
+
+    .nota-acesso-motorista {
+        margin-top: 24px;
+    }
+
+    .cartao-login-motorista {
+        padding: 24px;
+    }
+
+    .boas-vindas-motorista {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .painel-disponibilidade {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .grelha-informacao-viagem {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .informacao-detalhes {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 520px) {
+    body.pagina-motorista {
+        font-size: 16px;
+    }
+
+    .cabecalho-motorista {
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+
+    .marca-motorista {
+        gap: 7px;
+        font-size: 21px;
+    }
+
+    .marca-motorista img {
+        width: 34px;
+        height: 34px;
+    }
+
+    .acoes-cabecalho-motorista {
+        gap: 7px;
+    }
+
+    .nome-motorista {
+        display: none;
+    }
+
+    .botao-sair-motorista,
+    .link-voltar-motorista {
+        min-height: 39px;
+        padding: 6px 10px;
+        font-size: 15px;
+    }
+
+    .conteudo-motorista {
+        width: calc(100% - 26px);
+        padding-top: 24px;
+    }
+
+    .entrada-introducao-motorista h1,
+    .boas-vindas-motorista h1 {
+        font-size: 37px;
+    }
+
+    .entrada-introducao-motorista > p:not(.etiqueta-motorista) {
+        font-size: 17px;
+    }
+
+    .painel-disponibilidade,
+    .cartao-viagem-ativa,
+    .secao-ofertas-motorista,
+    .secao-historico-motorista {
+        padding: 18px;
+    }
+
+    .grelha-percurso-motorista {
+        grid-template-columns: 1fr;
+        gap: 17px;
+        padding: 16px;
+    }
+
+    .linha-percurso-motorista {
+        width: 1px;
+        height: 15px;
+        margin-left: 5px;
+        border-top: 0;
+        border-left: 2px dashed #c5d0d3;
+    }
+
+    .grelha-informacao-viagem {
+        grid-template-columns: 1fr;
+    }
+
+    .informacao-detalhes {
+        grid-column: auto;
+    }
+
+    .cabecalho-cartao-viagem,
+    .cabecalho-secao-motorista {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .cabecalho-oferta-motorista {
+        flex-direction: column;
+    }
+
+    .prazo-oferta-motorista {
+        align-self: flex-start;
+        min-width: 130px;
+    }
+
+    .acoes-oferta-motorista {
+        flex-direction: column-reverse;
+    }
+
+    .acoes-oferta-motorista form,
+    .acoes-oferta-motorista button {
+        width: 100%;
+    }
+
+    .linha-historico-motorista {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 9px;
+    }
+
+    .valor-registado-motorista {
+        align-items: flex-start;
+    }
+
+    .historico-ofertas-motorista li {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .historico-ofertas-motorista li strong {
+        text-align: left;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/sessao.php';
-iniciarSessaoSegura();
+if (PHP_SAPI !== 'cli') {
+    iniciarSessaoSegura();
+}
 
 function escaparAdministracao(string $valor): string
 {
@@ -152,7 +154,8 @@ function criarEstruturaAdministrativa(PDO $pdo): void
             longitude_motorista DECIMAL(10, 7) NULL,
             motorista_partilha_localizacao TINYINT(1) NOT NULL DEFAULT 0,
             criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            INDEX idx_pedidos_cliente_criado (cliente_id, criado_em)
+            INDEX idx_pedidos_cliente_criado (cliente_id, criado_em),
+            CONSTRAINT fk_pedidos_cliente FOREIGN KEY (cliente_id) REFERENCES clientes(id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
     );
 
@@ -219,7 +222,13 @@ function exigirAdministrador(): void
         exit;
     }
 
-    unset($_SESSION['cliente_id'], $_SESSION['cliente_nome']);
+    unset(
+        $_SESSION['cliente_id'],
+        $_SESSION['cliente_nome'],
+        $_SESSION['motorista_id'],
+        $_SESSION['motorista_nome'],
+        $_SESSION['csrf_motorista']
+    );
 }
 
 function tentarLoginAdministrador(PDO $pdo, string $email, string $senha): bool
@@ -244,6 +253,9 @@ function tentarLoginAdministrador(PDO $pdo, string $email, string $senha): bool
     unset(
         $_SESSION['cliente_id'],
         $_SESSION['cliente_nome'],
+        $_SESSION['motorista_id'],
+        $_SESSION['motorista_nome'],
+        $_SESSION['csrf_motorista'],
         $_SESSION['csrf_home'],
         $_SESSION['csrf_admin']
     );

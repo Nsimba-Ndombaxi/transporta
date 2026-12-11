@@ -69,6 +69,7 @@ unset($_SESSION['erro_login']);
                 </form>
 
                 <p class="login-registo">Ainda não tem uma conta? <a href="./cadastrar-se.php">Criar conta</a></p>
+                <p class="login-registo">As contas de motorista são criadas ou ativadas pela administração.</p>
             </div>
         </section>
 
