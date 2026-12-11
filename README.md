@@ -1,57 +1,190 @@
-Transporta
-Objetivo
-Plataforma web para ligar clientes a motoristas e viaturas adequados a serviços de transporte. A aplicação usa PHP, MySQL, HTML, CSS e JavaScript, mantendo a estrutura existente do projeto sempre que possível.
+# Transporta
 
-Serviços
-Reboque: transporte de um veículo avariado. O cliente informa a localização e os detalhes do veículo; o serviço deve encaminhar o pedido a um motorista com viatura adequada.
-Aluguer de autocarro: transporte reservado para excursões, viagens escolares, eventos e necessidades semelhantes. Deve permitir indicar data, horários, percurso e número de passageiros.
-Transporte de materiais: recolha e entrega de objetos como cadeiras, geleiras, materiais de construção e compras. Deve permitir descrever a carga e indicar dimensões ou peso quando forem relevantes.
-Perfis e fluxos
-Cliente
-Cria uma conta ou inicia sessão.
-Escolhe o tipo de serviço e informa origem, destino, data e hora, além dos detalhes específicos do pedido.
-Consulta as opções compatíveis e o respetivo preço ou orçamento. O preço deve resultar de regras configuráveis; se faltar uma integração ou tabela tarifária, apresentar um orçamento pendente de confirmação em vez de inventar um valor definitivo.
-Seleciona uma opção e submete o pedido.
-Acompanha o estado do pedido e, quando a localização estiver disponível, a posição do motorista atribuído.
-Após a conclusão, consulta o resumo, avalia o serviço e acede às opções de pagamento disponíveis.
-Motorista
-As contas são criadas e geridas pelo administrador; não existe registo público de motoristas.
-Pode iniciar sessão e definir a disponibilidade: disponível, em serviço ou indisponível. Um serviço ativo impede a aceitação de outro pedido.
-Recebe pedidos compatíveis com o seu perfil e a sua viatura. Tem 60 segundos para aceitar; sem resposta, o pedido passa ao próximo motorista elegível.
-Atualiza o serviço pelas etapas a caminho, cheguei à origem, serviço iniciado e serviço concluído.
-Consulta os serviços do dia, os valores associados e a avaliação média. Apresentar valores como estimativas/ganhos registados, não como cálculo de salário, salvo se existir uma regra de remuneração definida.
-Administrador
-Consulta e gere clientes, motoristas, viaturas, pedidos e viagens.
-Cria, edita, consulta e desativa motoristas e viaturas, preservando o histórico relacionado.
-Consulta estados de disponibilidade e serviço; pode consultar localizações apenas quando estas forem recolhidas e partilhadas com autorização.
-Pode bloquear contas de clientes e consultar o histórico. A eliminação deve respeitar as relações e o histórico de viagens; preferir desativação quando a eliminação física comprometer esses dados.
-Gere ou consulta preços, estados dos pedidos e definições necessárias à operação.
-Regras de operação
-Um pedido só se torna viagem confirmada depois de um motorista elegível o aceitar; o cliente deve ver claramente o estado e os próximos passos.
-Estados sugeridos para o pedido: pendente, a procurar motorista, aceite, a caminho, no local, em curso, concluído, cancelado e sem motorista.
-O prazo de 60 segundos e a atribuição sequencial precisam de processamento no servidor; não depender apenas de um temporizador no navegador.
-GPS em tempo real requer permissão do utilizador, contexto seguro (HTTPS) e uma estratégia de atualização/armazenamento. Sem serviço de mapas ou GPS configurado, indicar indisponibilidade e não mostrar posições fictícias.
-Pagamentos online, mapas, notificações e cálculo automático de preços dependem de fornecedores e credenciais externas. Integrar apenas quando houver configuração; caso contrário, apresentar o estado da integração e manter um fluxo demonstrável sem simular uma operação real.
-Proteger os dados pessoais e as localizações: recolher apenas o necessário, limitar o acesso por perfil e não expor dados privados em páginas públicas.
-Convenções do projeto
-Usar português nos textos da interface e, conforme a observação do projeto, nomes de variáveis, funções, classes CSS e IDs em português.
-Reaproveitar a estrutura atual (model/, public/css/, public/js/ e index.php) e propor novas pastas apenas quando forem necessárias.
-Manter credenciais fora dos ficheiros públicos e usar consultas preparadas com PDO.
+Plataforma web para solicitar serviços de transporte e encaminhar cada pedido para motoristas e viaturas compatíveis. A interface e os fluxos principais estão em português.
 
-## Área do motorista
+## Funcionalidades
 
-As contas de motorista são criadas pelo administrador. Todos iniciam sessão em `login.php` apenas com e-mail e senha; o servidor verifica as credenciais e encaminha a pessoa para a área correspondente à conta. `motorista.php` é a área autenticada e não disponibiliza um formulário de login próprio. Não existe registo público de motoristas. As ofertas são encaminhadas sequencialmente por ordem de criação da conta e só para motoristas ativos, disponíveis e com viatura ativa do tipo solicitado. Para aluguer de autocarro, registe a capacidade com o número de lugares, por exemplo `30 passageiros`.
+- Registo público e autenticação de clientes.
+- Início de sessão único para clientes, motoristas e administradores; o perfil é identificado no servidor.
+- Pedidos de reboque, aluguer de autocarro e transporte de materiais.
+- Gestão administrativa de clientes, motoristas, viaturas e pedidos.
+- Ofertas sequenciais a motoristas elegíveis, com prazo de resposta de 60 segundos processado no servidor.
+- Acompanhamento das etapas da viagem na área do motorista.
+- Cálculo do percurso no formulário do cliente e apresentação da rota guardada na área do motorista.
 
-O prazo de 60 segundos é comparado com a hora do MySQL, não com o relógio do navegador. A área do motorista consulta o servidor periodicamente e `bin/processar-pedidos.php` processa ofertas expiradas mesmo quando o motorista não tem o painel aberto. Em produção, configure o Agendador de Tarefas do Windows ou cron para executar o script, por exemplo a cada minuto:
+As contas de motorista são criadas pela administração; não existe registo público para esse perfil. A recuperação automática de palavra-passe, pagamentos online e notificações push ainda não estão configurados.
+
+## Tecnologias e requisitos
+
+- PHP 8.0 ou superior.
+- MySQL ou MariaDB, com suporte para InnoDB.
+- Extensões PHP `pdo_mysql` e `mbstring`.
+- Composer 2.
+- Apache com PHP, ou outro servidor web compatível. Para desenvolvimento local no Windows, pode usar o XAMPP.
+- Ligação à Internet para instalar dependências e utilizar os serviços externos de mapas e rotas.
+
+## Instalação local com XAMPP
+
+### 1. Obter o projeto
+
+Coloque o projeto em `C:\xampp\htdocs\transporta`. Pode clonar o repositório:
+
+```powershell
+cd C:\xampp\htdocs
+git clone https://github.com/Nsimba-Ndombaxi/transporta.git
+cd C:\xampp\htdocs\transporta
+```
+
+Também pode descarregar o projeto e extrair os ficheiros nessa pasta.
+
+### 2. Iniciar os serviços
+
+Abra o painel do XAMPP e inicie **Apache** e **MySQL**. Confirme que as extensões `pdo_mysql` e `mbstring` estão ativadas na configuração PHP do XAMPP.
+
+### 3. Instalar as dependências
+
+Na pasta do projeto, execute:
+
+```powershell
+composer install
+```
+
+Não é necessário Node.js nem um passo de compilação de CSS ou JavaScript.
+
+### 4. Criar a base de dados
+
+Em `http://localhost/phpmyadmin`, crie uma base de dados chamada `transporta` com a collation `utf8mb4_unicode_ci`. Em alternativa, execute:
+
+```sql
+CREATE DATABASE transporta
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+```
+
+A aplicação cria as tabelas e aplica as alterações de estrutura necessárias quando acede às páginas que utilizam a base de dados. Não é necessário importar um ficheiro SQL.
+
+### 5. Configurar o ambiente
+
+Crie o ficheiro local `.env` a partir do exemplo:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Se já existir um `.env`, não o substitua. Abra-o e configure, no mínimo, a ligação à base de dados e as credenciais do primeiro administrador:
+
+```dotenv
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=transporta
+DB_USER=root
+DB_PASSWORD=
+
+ADMIN_BOOTSTRAP_NAME=Administrador
+ADMIN_BOOTSTRAP_EMAIL=admin@exemplo.com
+ADMIN_BOOTSTRAP_PASSWORD=uma-senha-forte-com-pelo-menos-12-caracteres
+```
+
+No XAMPP local, `root` sem palavra-passe é frequentemente a configuração inicial; use-a apenas num ambiente de desenvolvimento local. Em qualquer servidor partilhado ou de produção, crie um utilizador MySQL próprio com permissões limitadas e uma palavra-passe forte.
+
+O administrador inicial é criado quando a aplicação inicializa a base de dados, se ainda não existir um administrador. Defina o e-mail e a palavra-passe antes desse primeiro acesso. A palavra-passe de provisionamento deve ter entre 12 e 72 bytes. Alterar estas variáveis depois de a conta ter sido criada não altera as credenciais dessa conta.
+
+O `.env` contém segredos e não deve ser publicado nem enviado para o repositório. O ficheiro está excluído pelo `.gitignore`.
+
+### 6. Abrir a aplicação
+
+No navegador, aceda a:
+
+```text
+http://localhost/transporta/
+```
+
+Para entrar diretamente, use `http://localhost/transporta/login.php`. Inicie sessão com o e-mail e a palavra-passe configurados para o administrador. Após autenticar, a aplicação encaminha cada perfil para a respetiva área.
+
+## Primeiros passos na plataforma
+
+1. **Administrador:** inicie sessão e abra a gestão de motoristas e viaturas em `administrador.php`.
+2. **Motorista:** crie a conta pela administração, associe uma viatura ativa compatível e defina a disponibilidade. O motorista entra através de `login.php`; não existe formulário de registo público para motoristas.
+3. **Cliente:** crie uma conta em `cadastrar-se.php`, entre pela página de login e submeta um pedido em `home.php`.
+4. **Pedidos:** a atribuição depende do tipo de serviço, do estado do motorista e da viatura ativa associada. Para aluguer de autocarro, indique a capacidade em lugares, por exemplo `30 passageiros`.
+
+## Processamento de ofertas expiradas
+
+As ofertas têm um prazo de 60 segundos calculado com base na hora do MySQL. A aplicação tenta processar ofertas durante alguns acessos ao painel, mas, para que a fila avance mesmo quando ninguém está ligado, agende o script seguinte para ser executado a cada minuto.
+
+No XAMPP para Windows, teste-o manualmente no PowerShell:
 
 ```powershell
 C:\xampp\php\php.exe C:\xampp\htdocs\transporta\bin\processar-pedidos.php
 ```
 
-O processamento também é tentado quando a área do motorista ou os pedidos do cliente são carregados. Sem o agendamento, a expiração será processada no próximo pedido ao servidor, podendo haver atraso na atribuição seguinte.
+Para produção no Windows, crie uma tarefa no **Agendador de Tarefas** que execute esse comando periodicamente. Em Linux, configure uma tarefa cron equivalente, usando o caminho correto para o PHP e para o projeto. O script só pode ser executado pela linha de comandos.
 
-### Configuração
+Sem o agendamento, uma oferta expirada pode só ser processada no próximo pedido ao servidor, atrasando a atribuição ao motorista seguinte.
 
-- Antes do primeiro acesso administrativo, configure `ADMIN_BOOTSTRAP_EMAIL` e `ADMIN_BOOTSTRAP_PASSWORD` no `.env` local com credenciais únicas; a senha deve ter pelo menos 12 caracteres. Não publique o `.env`.
-- O mapa do motorista usa tiles do OpenStreetMap por omissão. Para substituir o fornecedor, configure `MAP_TILE_URL` com um URL HTTPS autorizado, incluindo `{z}`, `{x}` e `{y}`, e preencha `MAP_ATTRIBUTION`. Sem coordenadas guardadas no pedido, a página mostra as moradas e informa que o mapa não está disponível.
-- Ao calcular o percurso, o cliente envia a geometria GeoJSON da rota juntamente com as coordenadas. O servidor valida e guarda a geometria; a área do motorista apresenta a rota recebida, sem a recalcular. A pesquisa de locais e rotas já usa Nominatim e OSRM no formulário do cliente. Esses serviços e o fornecedor de tiles recebem pedidos relacionados com as localizações; em produção, escolha fornecedores adequados às suas necessidades de privacidade e utilização. A localização GPS do motorista, notificações push e pagamentos não são simulados nem ativados por esta configuração.
+## Mapas, rotas e localização
+
+- A interface de mapas usa Leaflet carregado a partir de uma CDN.
+- A pesquisa de endereços usa Nominatim e o cálculo de rotas usa OSRM.
+- Os mapas usam tiles do OpenStreetMap por omissão.
+- O percurso calculado pelo cliente é enviado com o pedido e apresentado ao motorista. A aplicação não inventa coordenadas quando elas não estão disponíveis.
+
+Estes serviços são externos e necessitam de acesso à Internet. Os endereços e dados de localização enviados para pesquisa ou cálculo de rota podem ser processados pelos respetivos fornecedores. Antes de utilizar a plataforma em produção, reveja as políticas, os limites de utilização e os requisitos de privacidade dos fornecedores.
+
+Para alterar apenas o fornecedor dos tiles, configure no `.env` um URL HTTPS aprovado pelo fornecedor e a respetiva atribuição:
+
+```dotenv
+MAP_TILE_URL=https://servidor-do-fornecedor/{z}/{x}/{y}.png
+MAP_ATTRIBUTION=© Nome do fornecedor
+```
+
+`MAP_TILE_URL` não altera os serviços de pesquisa de endereços nem de cálculo de rotas.
+
+## E-mail
+
+O envio da mensagem de confirmação do registo de cliente depende de um servidor SMTP. Para ativá-lo, preencha no `.env`:
+
+```dotenv
+SMTP_HOST=smtp.exemplo.com
+SMTP_PORT=587
+SMTP_ENCRYPTION=tls
+SMTP_USERNAME=utilizador-smtp
+SMTP_PASSWORD=palavra-passe-smtp
+MAIL_FROM_ADDRESS=no-reply@exemplo.com
+MAIL_FROM_NAME=Transporta
+```
+
+Use `tls` para STARTTLS ou `ssl` se o fornecedor exigir uma ligação SSL. Sem credenciais SMTP válidas, a mensagem de confirmação pode não ser enviada. A página de recuperação de palavra-passe informa que essa funcionalidade ainda não está disponível.
+
+## Estrutura principal
+
+| Caminho | Responsabilidade |
+| --- | --- |
+| `index.php` | Página inicial e apresentação dos serviços |
+| `login.php` | Formulário de início de sessão para todos os perfis |
+| `cadastrar-se.php` | Registo público de clientes |
+| `home.php` | Pedidos e área do cliente |
+| `motorista.php` | Área autenticada do motorista |
+| `administrador.php` | Área de gestão administrativa |
+| `model/` | Regras da aplicação, sessões e ligação PDO à base de dados |
+| `service/EmailSender.php` | Envio de e-mail através de SMTP |
+| `public/css/` e `public/js/` | Estilos, scripts e recursos do navegador |
+| `bin/processar-pedidos.php` | Processamento de ofertas pela linha de comandos |
+| `.env.example` | Exemplo de configuração local, sem credenciais reais |
+
+## Resolução de problemas
+
+- **Erro de ligação à base de dados:** confirme que o MySQL está iniciado, que a base de dados existe e que `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` estão corretos.
+- **`vendor/autoload.php` não encontrado:** execute `composer install` na pasta do projeto.
+- **Não consegue iniciar sessão como administrador:** verifique se as variáveis `ADMIN_BOOTSTRAP_*` foram definidas antes de a aplicação inicializar a base de dados e confirme que está a usar o mesmo banco configurado no `.env`.
+- **E-mail de confirmação não recebido:** confirme os dados SMTP e consulte o log de erros PHP.
+- **Mapa ou rota não aparece:** confirme o acesso à Internet, a disponibilidade da CDN e dos serviços externos e as coordenadas do pedido.
+- **Ofertas não avançam após 60 segundos:** execute o script manualmente e confirme que a tarefa agendada usa o `php.exe` e o caminho do projeto corretos.
+
+## Recomendações para produção
+
+- Ative HTTPS e use um utilizador de base de dados dedicado, com permissões mínimas.
+- Mantenha `.env` fora do controlo de versões e impeça o acesso público a ficheiros de configuração e dependências.
+- Configure o agendamento do processamento de ofertas e monitorize os logs do PHP e do servidor de base de dados.
+- Faça cópias de segurança da base de dados e defina políticas de retenção para dados pessoais e localizações.
+- Configure fornecedores aprovados para e-mail e mapas antes de depender desses serviços em operação real.
