@@ -9,6 +9,7 @@
     <link rel="icon" href="./public/img/transporta-favicon.ico" type="image/x-icon">
     <link rel="manifest" href="./public/manifest.webmanifest">
     <link rel="stylesheet" href="./public/css/index.css">
+    <link rel="stylesheet" href="./public/css/navegacao.css">
     <title>Transporta — o transporte certo para cada necessidade</title>
 </head>
 

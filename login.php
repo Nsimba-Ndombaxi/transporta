@@ -24,6 +24,7 @@ unset($_SESSION['erro_login']);
     <link rel="icon" href="./public/img/transporta-favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="./public/css/style.css">
     <link rel="stylesheet" href="./public/css/login.css">
+    <link rel="stylesheet" href="./public/css/navegacao.css">
     <title>Iniciar sessão | Transporta</title>
 </head>
 
@@ -77,6 +78,7 @@ unset($_SESSION['erro_login']);
             <img src="./public/img/img3.jpg" alt="Ilustração de um profissional de logística a preparar encomendas e a consultar uma rota." fetchpriority="high">
         </div>
     </main>
+    <script src="./public/js/login.js"></script>
 </body>
 
 </html>

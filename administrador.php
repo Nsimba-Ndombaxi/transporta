@@ -492,6 +492,7 @@ if ($bancoDisponivel && $pdo instanceof PDO) {
     <title>Administração | Transporta</title>
     <link rel="icon" href="./public/img/transporta-favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="./public/css/administracao.css?v=<?= filemtime(__DIR__ . '/public/css/administracao.css') ?>">
+    <link rel="stylesheet" href="./public/css/navegacao.css">
 </head>
 <body>
     <a class="atalho-conteudo" href="#conteudo">Saltar para o conteúdo</a>

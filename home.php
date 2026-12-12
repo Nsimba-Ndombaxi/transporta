@@ -17,6 +17,7 @@ $dadosMapa = [
     <link rel="icon" href="./public/img/transporta-favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="./public/css/style.css">
     <link rel="stylesheet" href="./public/css/home.css?v=<?= filemtime(__DIR__ . '/public/css/home.css') ?>">
+    <link rel="stylesheet" href="./public/css/navegacao.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <title>Solicitar transporte | Transporta</title>

@@ -1,0 +1,101 @@
+.navegacao a,
+.navegacao-administracao a,
+.marca-administracao,
+.botao-menu,
+.cabecalho-pedido a,
+.cabecalho-motorista a,
+.botao-sair-motorista {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    outline-color 180ms ease,
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.navegacao a {
+  min-height: 44px;
+}
+
+.cabecalho-pedido a,
+.cabecalho-motorista a,
+.botao-sair-motorista {
+  min-height: 44px;
+}
+
+.navegacao a:not(.marca):not(.botao):hover {
+  color: #b91f31;
+}
+
+.navegacao a:not(.botao):active,
+.navegacao-administracao a:active,
+.botao-menu:active,
+.cabecalho-pedido a:active,
+.cabecalho-motorista a:active,
+.botao-sair-motorista:active {
+  transform: scale(0.98);
+}
+
+.navegacao-administracao a:focus-visible {
+  outline: 3px solid #ef7a85;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgb(239 122 133 / 18%);
+}
+
+.navegacao-administracao a[aria-current="page"]:focus-visible {
+  box-shadow: inset 3px 0 0 #ef7a85, 0 0 0 4px rgb(239 122 133 / 18%);
+}
+
+.navegacao a:focus-visible,
+.marca-administracao:focus-visible,
+.botao-menu:focus-visible,
+.cabecalho-pedido a:focus-visible,
+.cabecalho-motorista a:focus-visible,
+.botao-sair-motorista:focus-visible {
+  box-shadow: 0 0 0 4px rgb(232 117 128 / 18%);
+}
+
+.botao-menu {
+  min-height: 44px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navegacao a:not(.botao):hover {
+    transform: translateY(-1px);
+  }
+
+  .botao-menu:hover,
+  .cabecalho-pedido a:hover,
+  .cabecalho-motorista a:hover,
+  .botao-sair-motorista:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navegacao a,
+  .navegacao-administracao a,
+  .marca-administracao,
+  .botao-menu,
+  .cabecalho-pedido a,
+  .cabecalho-motorista a,
+  .botao-sair-motorista {
+    transition: none;
+  }
+
+  .navegacao a:hover,
+  .navegacao a:active,
+  .navegacao-administracao a:hover,
+  .navegacao-administracao a:active,
+  .botao-menu:hover,
+  .botao-menu:active,
+  .cabecalho-pedido a:hover,
+  .cabecalho-pedido a:active,
+  .cabecalho-motorista a:hover,
+  .cabecalho-motorista a:active,
+  .botao-sair-motorista:hover,
+  .botao-sair-motorista:active {
+    transform: none;
+  }
+}

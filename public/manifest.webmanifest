@@ -1,7 +1,7 @@
 {
   "name": "Transporta",
   "short_name": "Transporta",
-  "start_url": "/",
+  "start_url": "/transporta/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#d72e3f",

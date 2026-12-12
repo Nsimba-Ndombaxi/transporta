@@ -308,6 +308,7 @@ $jsonMapa = $dadosMapa
     <meta name="description" content="Área reservada aos motoristas da Transporta.">
     <link rel="icon" href="./public/img/transporta-favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="./public/css/motorista.css?v=<?= filemtime(__DIR__ . '/public/css/motorista.css') ?>">
+    <link rel="stylesheet" href="./public/css/navegacao.css">
     <?php if ($mapaConfigurado): ?>
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
             integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
