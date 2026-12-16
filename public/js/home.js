@@ -230,7 +230,7 @@
     }).addTo(camadaRota);
     L.geoJSON(rota.geometry, {
       style: {
-        color: "#2878c7",
+        color: "#d72e3f",
         weight: 5,
         opacity: 0.96,
         lineCap: "round",
