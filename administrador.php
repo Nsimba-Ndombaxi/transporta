@@ -694,3 +694,4 @@ if ($bancoDisponivel && $pdo instanceof PDO) {
     <script src="./public/js/administracao.js?v=<?= filemtime(__DIR__ . '/public/js/administracao.js') ?>" defer></script>
 </body>
 </html>
+

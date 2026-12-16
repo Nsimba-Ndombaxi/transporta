@@ -119,6 +119,32 @@ body.pagina-motorista {
     color: var(--cor-suave-motorista);
 }
 
+.botao-perfil-motorista {
+    width: 44px;
+    height: 44px;
+    padding: 4px;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid var(--cor-borda-motorista);
+    border-radius: 50%;
+    background: white;
+    cursor: pointer;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.botao-perfil-motorista:hover,
+.botao-perfil-motorista:focus-visible {
+    border-color: var(--cor-destaque);
+    box-shadow: 0 0 0 3px rgba(215, 46, 63, 0.10);
+}
+
+.botao-perfil-motorista img {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 .botao-sair-motorista,
 .link-voltar-motorista {
     min-height: 42px;
@@ -137,6 +163,238 @@ body.pagina-motorista {
 .botao-sair-motorista:hover,
 .link-voltar-motorista:hover {
     border-color: var(--cor-escura-motorista);
+}
+
+.dialogo-perfil-motorista {
+    width: min(440px, calc(100% - 32px));
+    max-height: calc(100vh - 32px);
+    margin: auto;
+    position: fixed;
+    inset: 0;
+    border: 0;
+    border-radius: 16px;
+    padding: 0;
+    overflow: auto;
+    background: var(--cor-superficie-motorista);
+    color: var(--cor-texto-motorista);
+    box-shadow: 0 24px 70px rgba(22, 45, 58, 0.28);
+}
+
+.dialogo-perfil-motorista::backdrop {
+    background: rgba(22, 45, 58, 0.48);
+    backdrop-filter: blur(3px);
+}
+
+.cabecalho-dialogo-perfil-motorista {
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid #eff1f1;
+}
+
+.identidade-perfil-motorista {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.identidade-perfil-motorista p {
+    margin: 0 0 2px;
+    color: var(--cor-suave-motorista);
+    font-size: 13px;
+}
+
+.identidade-perfil-motorista h2 {
+    margin: 0;
+    color: var(--cor-escura-motorista);
+    font-size: 22px;
+    line-height: 1.1;
+}
+
+.avatar-perfil-motorista {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 auto;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid white;
+    border-radius: 50%;
+    background: #edf1f1;
+    box-shadow: 0 0 0 1px var(--cor-borda-motorista);
+    cursor: pointer;
+}
+
+.avatar-perfil-motorista img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.avatar-perfil-motorista:hover,
+.avatar-perfil-motorista:focus-visible {
+    box-shadow: 0 0 0 3px rgba(215, 46, 63, 0.18);
+}
+
+.fechar-dialogo-perfil-motorista {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    border: 1px solid var(--cor-borda-motorista);
+    border-radius: 50%;
+    background: white;
+    color: var(--cor-escura-motorista);
+    font-size: 25px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.fechar-dialogo-perfil-motorista:hover,
+.fechar-dialogo-perfil-motorista:focus-visible {
+    border-color: var(--cor-destaque);
+    color: var(--cor-destaque);
+}
+
+.formulario-perfil-motorista {
+    padding: 20px 20px 0;
+}
+
+.campo-perfil-motorista {
+    margin-bottom: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.campo-perfil-motorista label {
+    color: var(--cor-escura-motorista);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.campo-perfil-motorista input {
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid #dfe4e4;
+    border-radius: 9px;
+    padding: 0 12px;
+    background: white;
+    color: var(--cor-texto-motorista);
+    font: inherit;
+    font-size: 16px;
+}
+
+.campo-perfil-motorista input:focus {
+    border-color: var(--cor-destaque);
+    outline: 3px solid rgba(215, 46, 63, 0.10);
+}
+
+.campo-perfil-motorista input[readonly] {
+    border-color: #edf0f0;
+    background: #f7f8f8;
+    color: var(--cor-suave-motorista);
+    cursor: default;
+}
+
+.modo-edicao-perfil-motorista .campo-perfil-motorista input[readonly] {
+    border-color: #dfe4e4;
+    background: white;
+    color: var(--cor-texto-motorista);
+    cursor: text;
+}
+
+.campo-perfil-motorista input[aria-invalid="true"] {
+    border-color: #bd2c39;
+}
+
+.ajuda-perfil-motorista,
+.erro-perfil-motorista {
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.ajuda-perfil-motorista {
+    color: var(--cor-suave-motorista);
+}
+
+.erro-perfil-motorista {
+    color: #9c2633;
+}
+
+.aviso-perfil-motorista {
+    margin-bottom: 15px;
+    padding: 10px 12px;
+    border: 1px solid #dfe8df;
+    border-radius: 8px;
+    background: #f3f9f4;
+    color: #355b42;
+    font-size: 14px;
+}
+
+.aviso-perfil-erro-motorista {
+    border-color: #f0cdd0;
+    background: #fff5f5;
+    color: #9c2633;
+}
+
+.acoes-perfil-motorista {
+    margin-top: 20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.acoes-perfil-motorista button {
+    min-height: 44px;
+    border-radius: 9px;
+    padding: 0 16px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.botao-perfil-cancelar-motorista {
+    border: 1px solid #dfe4e4;
+    background: white;
+    color: var(--cor-escura-motorista);
+}
+
+.botao-perfil-salvar-motorista {
+    border: 1px solid var(--cor-destaque);
+    background: var(--cor-destaque);
+    color: white;
+}
+
+.botao-perfil-editar-motorista {
+    border: 1px solid var(--cor-destaque);
+    background: white;
+    color: var(--cor-destaque);
+}
+
+.formulario-sair-motorista {
+    padding: 16px 20px 20px;
+}
+
+.botao-terminar-sessao-motorista {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid #dfe4e4;
+    border-radius: 9px;
+    background: white;
+    color: #9c2633;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.botao-terminar-sessao-motorista:hover,
+.botao-terminar-sessao-motorista:focus-visible {
+    border-color: #bd2c39;
+    background: #fff5f5;
+    box-shadow: 0 0 0 3px rgba(189, 44, 57, 0.10);
 }
 
 .conteudo-motorista {
@@ -951,6 +1209,32 @@ body.pagina-motorista {
 
     .acoes-cabecalho-motorista {
         gap: 7px;
+    }
+
+    .botao-perfil-motorista {
+        width: 40px;
+        height: 40px;
+    }
+
+    .botao-perfil-motorista img {
+        width: 32px;
+        height: 32px;
+    }
+
+    .dialogo-perfil-motorista {
+        width: calc(100% - 24px);
+    }
+
+    .cabecalho-dialogo-perfil-motorista,
+    .formulario-perfil-motorista,
+    .formulario-sair-motorista {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .acoes-perfil-motorista {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
     }
 
     .nome-motorista {

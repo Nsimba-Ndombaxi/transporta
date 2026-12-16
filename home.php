@@ -32,8 +32,19 @@ $dadosMapa = [
         </a>
         <div class="acoes-cabecalho">
             <?php if ($clienteAutenticado): ?>
-                <span class="nome-cliente">Olá, <?= escaparHome((string) ($_SESSION['cliente_nome'] ?? 'cliente')) ?></span>
-                <a class="link-sessao" href="./index.php">Página inicial <span aria-hidden="true">↗</span></a>
+                <button class="botao-notificacoes" id="abrir-notificacoes" type="button"
+                    aria-label="Abrir notificações" aria-haspopup="dialog">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+                        <path d="M10 21h4"></path>
+                    </svg>
+                    <?php if ($quantidadeNotificacoes > 0): ?>
+                        <span class="contador-notificacoes"><?= $quantidadeNotificacoes > 99 ? '99+' : (int) $quantidadeNotificacoes ?></span>
+                    <?php endif; ?>
+                </button>
+                <button class="botao-perfil" id="abrir-perfil" type="button" aria-label="Editar perfil" aria-haspopup="dialog">
+                    <img src="./public/img/usuario.jpg" alt="">
+                </button>
             <?php else: ?>
                 <span class="nome-cliente">Já tem conta?</span>
                 <a class="link-sessao" href="./login.php">Iniciar sessão <span aria-hidden="true">↗</span></a>
@@ -109,14 +120,6 @@ $dadosMapa = [
                     <p class="estado-rota" id="estado-rota" role="status" aria-live="polite">
                         Introduza a origem e o destino e calcule o percurso.
                     </p>
-                    <div class="campo-pedido">
-                        <label for="data-hora">Data e hora</label>
-                        <input type="datetime-local" name="data_hora" id="data-hora"
-                            value="<?= escaparHome($dadosPedido['data_hora']) ?>" required>
-                        <?php if (isset($errosPedido['data_hora'])): ?>
-                            <span class="erro-campo"><?= escaparHome($errosPedido['data_hora']) ?></span>
-                        <?php endif; ?>
-                    </div>
                 </fieldset>
 
                 <fieldset class="grupo-campos grupo-detalhes">
@@ -170,8 +173,14 @@ $dadosMapa = [
 
                 <?php if (!$clienteAutenticado): ?>
                     <p class="aviso-autenticacao">Para enviar o pedido, terá de iniciar sessão. Ainda não tem conta? <a href="./cadastrar-se.php">Criar conta</a>.</p>
+                <?php elseif ($viagemAtiva !== null): ?>
+                    <p class="aviso-pedido aviso-erro" role="alert">
+                        Não pode criar um novo pedido enquanto tiver uma viagem em curso:
+                        <strong><?= escaparHome($estadosPedido[$viagemAtiva['estado']] ?? 'Estado em atualização') ?></strong>.
+                        Aguarde a conclusão da viagem atual.
+                    </p>
                 <?php endif; ?>
-                <button class="botao-enviar" type="submit">
+                <button class="botao-enviar" type="submit" <?= $clienteAutenticado && $viagemAtiva !== null ? 'disabled' : '' ?>>
                     <?= $clienteAutenticado ? 'Enviar pedido' : 'Iniciar sessão para enviar' ?>
                     <span aria-hidden="true">↗</span>
                 </button>
@@ -189,33 +198,31 @@ $dadosMapa = [
                     <p class="estado-vazio">Inicie sessão para consultar os seus pedidos.</p>
                 <?php elseif ($erroPedidos !== ''): ?>
                     <p class="aviso-pedido aviso-erro" role="alert"><?= escaparHome($erroPedidos) ?></p>
-                <?php elseif (!$pedidosCliente): ?>
-                    <p class="estado-vazio">Ainda não tem pedidos. Os pedidos enviados aparecerão aqui.</p>
+                <?php elseif ($viagemAtiva === null): ?>
+                    <p class="estado-vazio">Não existe nenhuma viagem ativa neste momento.</p>
                 <?php else: ?>
                     <ul class="lista-pedidos">
-                        <?php foreach ($pedidosCliente as $pedido): ?>
-                            <?php
-                            $estadoPedido = $estadosPedido[$pedido['estado']] ?? 'Estado em atualização';
-                            $servicoNome = $servicosPedido[$pedido['servico']] ?? 'Transporte';
-                            $localizacaoPartilhada = estadoPedidoAceite($pedido['estado'])
-                                && (int) $pedido['motorista_partilha_localizacao'] === 1
-                                && $pedido['latitude_motorista'] !== null
-                                && $pedido['longitude_motorista'] !== null;
-                            ?>
-                            <li class="cartao-pedido">
-                                <div class="pedido-cartao-topo">
-                                    <strong><?= escaparHome($servicoNome) ?></strong>
-                                    <span class="estado-pedido"><?= escaparHome($estadoPedido) ?></span>
-                                </div>
-                                <p><?= escaparHome($pedido['origem']) ?> <span aria-hidden="true">→</span> <?= escaparHome($pedido['destino']) ?></p>
-                                <span class="pedido-orcamento">Orçamento pendente de confirmação</span>
-                                <?php if ($localizacaoPartilhada): ?>
-                                    <span class="pedido-localizacao">Localização do motorista partilhada com autorização.</span>
-                                <?php elseif (estadoPedidoAceite($pedido['estado'])): ?>
-                                    <span class="pedido-localizacao">A localização do motorista ainda não está disponível ou não foi partilhada.</span>
-                                <?php endif; ?>
-                            </li>
-                        <?php endforeach; ?>
+                        <?php
+                        $estadoPedido = $estadosPedido[$viagemAtiva['estado']] ?? 'Estado em atualização';
+                        $servicoNome = $servicosPedido[$viagemAtiva['servico']] ?? 'Transporte';
+                        $localizacaoPartilhada =
+                            (int) $viagemAtiva['motorista_partilha_localizacao'] === 1
+                            && $viagemAtiva['latitude_motorista'] !== null
+                            && $viagemAtiva['longitude_motorista'] !== null;
+                        ?>
+                        <li class="cartao-pedido">
+                            <div class="pedido-cartao-topo">
+                                <strong><?= escaparHome($servicoNome) ?> · #<?= (int) $viagemAtiva['id'] ?></strong>
+                                <span class="estado-pedido"><?= escaparHome($estadoPedido) ?></span>
+                            </div>
+                            <p><?= escaparHome($viagemAtiva['origem']) ?> <span aria-hidden="true">→</span> <?= escaparHome($viagemAtiva['destino']) ?></p>
+                            <span class="pedido-orcamento">Orçamento pendente de confirmação</span>
+                            <?php if ($localizacaoPartilhada): ?>
+                                <span class="pedido-localizacao">Localização do motorista partilhada com autorização.</span>
+                            <?php else: ?>
+                                <span class="pedido-localizacao">A localização do motorista ainda não está disponível ou não foi partilhada.</span>
+                            <?php endif; ?>
+                        </li>
                     </ul>
                 <?php endif; ?>
             </section>
@@ -255,6 +262,150 @@ $dadosMapa = [
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <dialog class="dialogo-perfil" id="dialogo-perfil" aria-labelledby="titulo-perfil">
+        <div class="dialogo-perfil-cabecalho">
+            <div class="dialogo-perfil-identidade">
+                <button class="avatar-perfil" id="avatar-perfil" type="button" aria-label="Escolher imagem de perfil">
+                    <img id="imagem-perfil" src="./public/img/usuario.jpg" alt="Imagem do perfil">
+                </button>
+                <input type="file" id="ficheiro-avatar" accept="image/*" hidden>
+                <div>
+                    <p>A sua conta</p>
+                    <h2 id="titulo-perfil">O meu perfil</h2>
+                </div>
+            </div>
+            <button class="fechar-dialogo-perfil" id="fechar-perfil" type="button" aria-label="Fechar">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+        <form class="formulario-perfil" action="./home.php" method="post" id="formulario-perfil">
+            <input type="hidden" name="tipo_formulario" value="perfil">
+            <input type="hidden" name="csrf_token" value="<?= escaparHome($_SESSION['csrf_home']) ?>">
+            <?php if ($mensagemPerfil !== ''): ?>
+                <div class="aviso-perfil aviso-perfil-sucesso" role="status" aria-live="polite">
+                    <?= escaparHome($mensagemPerfil) ?>
+                </div>
+            <?php endif; ?>
+            <?php if (isset($errosPerfil['geral'])): ?>
+                <div class="aviso-perfil aviso-perfil-erro" role="alert">
+                    <?= escaparHome($errosPerfil['geral']) ?>
+                </div>
+            <?php endif; ?>
+            <div class="campo-perfil">
+                <label for="perfil-nome">Nome completo</label>
+                <input type="text" name="nome_completo" id="perfil-nome"
+                    value="<?= escaparHome($dadosPerfilCliente['nome_completo']) ?>"
+                    minlength="3" maxlength="120" autocomplete="name" required
+                    readonly
+                    data-original="<?= escaparHome($dadosOriginaisPerfil['nome_completo']) ?>"
+                    aria-invalid="<?= isset($errosPerfil['nome_completo']) ? 'true' : 'false' ?>"
+                    aria-describedby="erro-perfil-nome">
+                <?php if (isset($errosPerfil['nome_completo'])): ?>
+                    <span class="erro-perfil" id="erro-perfil-nome"><?= escaparHome($errosPerfil['nome_completo']) ?></span>
+                <?php endif; ?>
+            </div>
+            <div class="campo-perfil">
+                <label for="perfil-telefone">Número de telefone</label>
+                <input type="tel" name="telefone" id="perfil-telefone"
+                    value="<?= escaparHome($dadosPerfilCliente['telefone']) ?>"
+                    maxlength="16" autocomplete="tel" required
+                    readonly
+                    data-original="<?= escaparHome($dadosOriginaisPerfil['telefone']) ?>"
+                    aria-invalid="<?= isset($errosPerfil['telefone']) ? 'true' : 'false' ?>"
+                    aria-describedby="ajuda-perfil-telefone erro-perfil-telefone">
+                <span class="ajuda-perfil" id="ajuda-perfil-telefone">Inclua o indicativo do país.</span>
+                <?php if (isset($errosPerfil['telefone'])): ?>
+                    <span class="erro-perfil" id="erro-perfil-telefone"><?= escaparHome($errosPerfil['telefone']) ?></span>
+                <?php endif; ?>
+            </div>
+            <div class="acoes-perfil">
+                <button class="botao-perfil-editar" id="editar-perfil" type="button">Editar</button>
+                <button class="botao-perfil-cancelar" id="cancelar-perfil" type="button" hidden>Cancelar</button>
+                <button class="botao-perfil-salvar" type="submit" hidden>Salvar</button>
+            </div>
+        </form>
+        <?php if ($clienteAutenticado): ?>
+            <form class="formulario-sair-cliente" action="./home.php" method="post">
+                <input type="hidden" name="tipo_formulario" value="terminar_sessao">
+                <input type="hidden" name="csrf_token" value="<?= escaparHome($_SESSION['csrf_home']) ?>">
+                <button class="botao-terminar-sessao-cliente" type="submit">Terminar sessão</button>
+            </form>
+        <?php endif; ?>
+    </dialog>
+    <?php if ($clienteAutenticado): ?>
+        <dialog class="dialogo-notificacoes" id="dialogo-notificacoes" aria-labelledby="titulo-notificacoes">
+            <div class="dialogo-notificacoes-cabecalho">
+                <div>
+                    <p>Atualizações dos seus pedidos</p>
+                    <h2 id="titulo-notificacoes">Notificações</h2>
+                </div>
+                <button class="fechar-notificacoes" id="fechar-notificacoes" type="button" aria-label="Fechar notificações">×</button>
+            </div>
+            <div class="conteudo-notificacoes">
+                <?php if ($mensagemNotificacoes !== ''): ?>
+                    <p class="aviso-notificacoes aviso-notificacoes-sucesso" role="status" aria-live="polite">
+                        <?= escaparHome($mensagemNotificacoes) ?>
+                    </p>
+                <?php endif; ?>
+                <?php if ($erroNotificacoes !== ''): ?>
+                    <p class="aviso-notificacoes aviso-notificacoes-erro" role="alert">
+                        <?= escaparHome($erroNotificacoes) ?>
+                    </p>
+                <?php endif; ?>
+                <?php if (!$pedidosCliente): ?>
+                    <p class="estado-vazio-notificacoes">Não existem pedidos na sua área de notificações.</p>
+                <?php else: ?>
+                    <ul class="lista-notificacoes">
+                        <?php foreach ($pedidosCliente as $pedido): ?>
+                            <?php
+                            $estadoPedido = $estadosPedido[$pedido['estado']] ?? 'Estado em atualização';
+                            $servicoNome = $servicosPedido[$pedido['servico']] ?? 'Transporte';
+                            $podeCancelar = pedidoPodeSerCanceladoCliente((string) $pedido['estado']);
+                            $podeArquivar = pedidoPodeSerArquivadoCliente((string) $pedido['estado']);
+                            ?>
+                            <li class="notificacao-pedido">
+                                <div class="notificacao-pedido-cabecalho">
+                                    <strong><?= escaparHome($servicoNome) ?> · #<?= (int) $pedido['id'] ?></strong>
+                                    <span class="estado-notificacao estado-notificacao-<?= escaparHome((string) $pedido['estado']) ?>">
+                                        <?= escaparHome($estadoPedido) ?>
+                                    </span>
+                                </div>
+                                <p>Criado em <?= escaparHome(date('d/m/Y · H:i', strtotime((string) $pedido['criado_em']))) ?></p>
+                                <?php if ($podeCancelar || $podeArquivar): ?>
+                                    <div class="acoes-notificacao">
+                                        <?php if ($podeCancelar): ?>
+                                            <form method="post" action="./home.php" class="formulario-acao-pedido">
+                                                <input type="hidden" name="tipo_formulario" value="acao_pedido">
+                                                <input type="hidden" name="acao" value="cancelar">
+                                                <input type="hidden" name="pedido_id" value="<?= (int) $pedido['id'] ?>">
+                                                <input type="hidden" name="csrf_token" value="<?= escaparHome($_SESSION['csrf_home']) ?>">
+                                                <button class="botao-cancelar-pedido" type="submit"
+                                                    data-confirmacao="Tem a certeza de que deseja cancelar este pedido?">
+                                                    Cancelar pedido
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
+                                        <?php if ($podeArquivar): ?>
+                                            <form method="post" action="./home.php" class="formulario-acao-pedido">
+                                                <input type="hidden" name="tipo_formulario" value="acao_pedido">
+                                                <input type="hidden" name="acao" value="arquivar">
+                                                <input type="hidden" name="pedido_id" value="<?= (int) $pedido['id'] ?>">
+                                                <input type="hidden" name="csrf_token" value="<?= escaparHome($_SESSION['csrf_home']) ?>">
+                                                <button class="botao-arquivar-pedido" type="submit"
+                                                    data-confirmacao="Arquivar este pedido da sua área de notificações? O histórico será preservado.">
+                                                    Arquivar
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
+        </dialog>
+    <?php endif; ?>
     <script src="./public/js/home.js?v=<?= filemtime(__DIR__ . '/public/js/home.js') ?>" defer></script>
 </body>
 

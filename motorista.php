@@ -5,6 +5,28 @@ require_once __DIR__ . '/model/motorista.php';
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 
+function respostaAssincronaMotoristaSolicitada(): bool
+{
+    $accept = (string) ($_SERVER['HTTP_ACCEPT'] ?? '');
+    $pedidoCom = (string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '');
+
+    return str_contains($accept, 'application/json')
+        || strcasecmp($pedidoCom, 'XMLHttpRequest') === 0;
+}
+
+function responderJsonMotorista(bool $sucesso, string $mensagem, array $erros = []): never
+{
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode([
+        'sucesso' => $sucesso,
+        'mensagem' => $mensagem,
+        'erros' => $erros,
+        'csrf_token' => $_SESSION['csrf_motorista'] ?? null,
+    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    exit;
+}
+
 if (empty($_SESSION['motorista_id'])) {
     header('Location: ./login.php');
     exit;
@@ -20,6 +42,17 @@ $ofertasMotorista = [];
 $historicoMotorista = [];
 $mapaConfigurado = false;
 $dadosMapa = null;
+$dadosPerfilMotorista = [
+    'nome' => '',
+    'telefone' => '',
+];
+$dadosOriginaisPerfilMotorista = [
+    'nome' => '',
+    'telefone' => '',
+];
+$errosPerfilMotorista = [];
+$mensagemPerfilMotorista = $_SESSION['mensagem_perfil_motorista'] ?? '';
+unset($_SESSION['mensagem_perfil_motorista']);
 
 if (empty($_SESSION['csrf_motorista'])) {
     $_SESSION['csrf_motorista'] = bin2hex(random_bytes(32));
@@ -59,7 +92,69 @@ try {
             exit;
         }
 
-        if ($acao === 'disponibilidade') {
+        if ($acao === 'perfil') {
+            $dadosOriginaisPerfilMotorista = [
+                'nome' => (string) $motorista['nome'],
+                'telefone' => (string) ($motorista['telefone'] ?? ''),
+            ];
+            $dadosPerfilMotorista['nome'] = preg_replace(
+                '/\s+/u',
+                ' ',
+                trim(is_string($_POST['nome'] ?? null) ? $_POST['nome'] : '')
+            );
+            $telefoneOriginal = trim(is_string($_POST['telefone'] ?? null) ? $_POST['telefone'] : '');
+            $dadosPerfilMotorista['telefone'] = preg_match('/^\+?[0-9][0-9\s().-]*$/D', $telefoneOriginal) === 1
+                ? preg_replace('/[^0-9+]/', '', $telefoneOriginal)
+                : $telefoneOriginal;
+
+            if (
+                mb_strlen((string) $dadosPerfilMotorista['nome'], 'UTF-8') < 3
+                || mb_strlen((string) $dadosPerfilMotorista['nome'], 'UTF-8') > 120
+            ) {
+                $errosPerfilMotorista['nome'] = 'Informe um nome com 3 a 120 caracteres.';
+            }
+            if (!preg_match('/^\+?[0-9]{7,15}$/D', (string) $dadosPerfilMotorista['telefone'])) {
+                $errosPerfilMotorista['telefone'] = 'Informe um telefone com código do país e 7 a 15 dígitos.';
+            }
+
+            if (!$errosPerfilMotorista) {
+                $atualizarPerfil = $pdo->prepare(
+                    'UPDATE motoristas
+                     SET nome = :nome, telefone = :telefone
+                     WHERE id = :id AND estado = :estado'
+                );
+                $atualizarPerfil->execute([
+                    'nome' => $dadosPerfilMotorista['nome'],
+                    'telefone' => $dadosPerfilMotorista['telefone'],
+                    'id' => (int) $motorista['id'],
+                    'estado' => 'ativo',
+                ]);
+
+                if ($atualizarPerfil->rowCount() !== 1) {
+                    $perfilAtual = $pdo->prepare(
+                        'SELECT id FROM motoristas
+                         WHERE id = :id AND estado = :estado
+                           AND nome = :nome AND telefone = :telefone
+                         LIMIT 1'
+                    );
+                    $perfilAtual->execute([
+                        'id' => (int) $motorista['id'],
+                        'estado' => 'ativo',
+                        'nome' => $dadosPerfilMotorista['nome'],
+                        'telefone' => $dadosPerfilMotorista['telefone'],
+                    ]);
+                    if (!$perfilAtual->fetch()) {
+                        throw new InvalidArgumentException('Não foi possível confirmar a atualização do perfil.');
+                    }
+                }
+
+                $_SESSION['motorista_nome'] = $dadosPerfilMotorista['nome'];
+                $_SESSION['mensagem_perfil_motorista'] = 'Perfil atualizado com sucesso.';
+                $_SESSION['csrf_motorista'] = bin2hex(random_bytes(32));
+                header('Location: ./motorista.php');
+                exit;
+            }
+        } elseif ($acao === 'disponibilidade') {
             $disponibilidade = is_string($_POST['disponibilidade'] ?? null)
                 ? $_POST['disponibilidade']
                 : '';
@@ -98,8 +193,10 @@ try {
             throw new InvalidArgumentException('Ação inválida.');
         }
 
-        header('Location: ./motorista.php');
-        exit;
+        if (!($acao === 'perfil' && $errosPerfilMotorista)) {
+            header('Location: ./motorista.php');
+            exit;
+        }
     }
 
     $motorista = obterMotoristaSessao($pdo);
@@ -216,6 +313,14 @@ if (empty($_SESSION['csrf_motorista'])) {
     $_SESSION['csrf_motorista'] = bin2hex(random_bytes(32));
 }
 
+if ($motorista && !$errosPerfilMotorista && $dadosPerfilMotorista['nome'] === '') {
+    $dadosPerfilMotorista = [
+        'nome' => (string) $motorista['nome'],
+        'telefone' => (string) ($motorista['telefone'] ?? ''),
+    ];
+    $dadosOriginaisPerfilMotorista = $dadosPerfilMotorista;
+}
+
 $servicosMotorista = [
     'reboque' => 'Reboque',
     'autocarro' => 'Aluguer de autocarro',
@@ -325,12 +430,10 @@ $jsonMapa = $dadosMapa
         </a>
         <?php if ($motorista): ?>
             <div class="acoes-cabecalho-motorista">
-                <span class="nome-motorista">Olá, <?= escaparMotorista((string) $motorista['nome']) ?></span>
-                <form method="post">
-                    <input type="hidden" name="csrf_token" value="<?= escaparMotorista((string) $_SESSION['csrf_motorista']) ?>">
-                    <input type="hidden" name="acao" value="sair">
-                    <button class="botao-sair-motorista" type="submit">Terminar sessão</button>
-                </form>
+                <button class="botao-perfil-motorista" id="abrir-perfil-motorista" type="button"
+                    aria-label="Abrir perfil do motorista" aria-haspopup="dialog">
+                    <img src="./public/img/usuario.jpg" alt="">
+                </button>
             </div>
         <?php else: ?>
             <a class="link-voltar-motorista" href="./login.php">Acesso de cliente</a>
@@ -603,6 +706,78 @@ $jsonMapa = $dadosMapa
     </main>
 
     <?php if ($motorista): ?>
+        <dialog class="dialogo-perfil-motorista" id="dialogo-perfil-motorista" aria-labelledby="titulo-perfil-motorista">
+            <div class="cabecalho-dialogo-perfil-motorista">
+                <div class="identidade-perfil-motorista">
+                    <button class="avatar-perfil-motorista" id="avatar-perfil-motorista" type="button"
+                        aria-label="Escolher imagem de perfil">
+                        <img id="imagem-perfil-motorista" src="./public/img/usuario.jpg" alt="Imagem do perfil">
+                    </button>
+                    <input type="file" id="ficheiro-avatar-motorista" accept="image/*" hidden>
+                    <div>
+                        <p>A sua conta</p>
+                        <h2 id="titulo-perfil-motorista">O meu perfil</h2>
+                    </div>
+                </div>
+                <button class="fechar-dialogo-perfil-motorista" id="fechar-perfil-motorista" type="button"
+                    aria-label="Fechar">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <form class="formulario-perfil-motorista" action="./motorista.php" method="post" id="formulario-perfil-motorista">
+                <input type="hidden" name="acao" value="perfil">
+                <input type="hidden" name="csrf_token" value="<?= escaparMotorista((string) $_SESSION['csrf_motorista']) ?>">
+                <?php if ($mensagemPerfilMotorista !== ''): ?>
+                    <div class="aviso-perfil-motorista aviso-perfil-sucesso-motorista" role="status" aria-live="polite">
+                        <?= escaparMotorista($mensagemPerfilMotorista) ?>
+                    </div>
+                <?php endif; ?>
+                <?php if (isset($errosPerfilMotorista['geral'])): ?>
+                    <div class="aviso-perfil-motorista aviso-perfil-erro-motorista" role="alert">
+                        <?= escaparMotorista($errosPerfilMotorista['geral']) ?>
+                    </div>
+                <?php endif; ?>
+                <div class="campo-perfil-motorista">
+                    <label for="perfil-motorista-nome">Nome completo</label>
+                    <input type="text" name="nome" id="perfil-motorista-nome"
+                        value="<?= escaparMotorista((string) $dadosPerfilMotorista['nome']) ?>"
+                        minlength="3" maxlength="120" autocomplete="name" required readonly
+                        data-original="<?= escaparMotorista((string) $dadosOriginaisPerfilMotorista['nome']) ?>"
+                        aria-invalid="<?= isset($errosPerfilMotorista['nome']) ? 'true' : 'false' ?>"
+                        aria-describedby="erro-perfil-motorista-nome">
+                    <?php if (isset($errosPerfilMotorista['nome'])): ?>
+                        <span class="erro-perfil-motorista" id="erro-perfil-motorista-nome">
+                            <?= escaparMotorista($errosPerfilMotorista['nome']) ?>
+                        </span>
+                    <?php endif; ?>
+                </div>
+                <div class="campo-perfil-motorista">
+                    <label for="perfil-motorista-telefone">Número de telefone</label>
+                    <input type="tel" name="telefone" id="perfil-motorista-telefone"
+                        value="<?= escaparMotorista((string) $dadosPerfilMotorista['telefone']) ?>"
+                        maxlength="16" autocomplete="tel" required readonly
+                        data-original="<?= escaparMotorista((string) $dadosOriginaisPerfilMotorista['telefone']) ?>"
+                        aria-invalid="<?= isset($errosPerfilMotorista['telefone']) ? 'true' : 'false' ?>"
+                        aria-describedby="ajuda-perfil-motorista-telefone erro-perfil-motorista-telefone">
+                    <span class="ajuda-perfil-motorista" id="ajuda-perfil-motorista-telefone">Inclua o indicativo do país.</span>
+                    <?php if (isset($errosPerfilMotorista['telefone'])): ?>
+                        <span class="erro-perfil-motorista" id="erro-perfil-motorista-telefone">
+                            <?= escaparMotorista($errosPerfilMotorista['telefone']) ?>
+                        </span>
+                    <?php endif; ?>
+                </div>
+                <div class="acoes-perfil-motorista">
+                    <button class="botao-perfil-editar-motorista" id="editar-perfil-motorista" type="button">Editar</button>
+                    <button class="botao-perfil-cancelar-motorista" id="cancelar-perfil-motorista" type="button" hidden>Cancelar</button>
+                    <button class="botao-perfil-salvar-motorista" type="submit" hidden>Salvar</button>
+                </div>
+            </form>
+            <form class="formulario-sair-motorista" action="./motorista.php" method="post">
+                <input type="hidden" name="csrf_token" value="<?= escaparMotorista((string) $_SESSION['csrf_motorista']) ?>">
+                <input type="hidden" name="acao" value="sair">
+                <button class="botao-terminar-sessao-motorista" type="submit">Terminar sessão</button>
+            </form>
+        </dialog>
         <?php if ($mapaConfigurado): ?>
             <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
                 integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>

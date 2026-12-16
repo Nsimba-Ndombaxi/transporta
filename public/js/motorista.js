@@ -1,4 +1,94 @@
 (() => {
+  const dialogoPerfil = document.getElementById("dialogo-perfil-motorista");
+  const botaoAbrirPerfil = document.getElementById("abrir-perfil-motorista");
+  const botaoFecharPerfil = document.getElementById("fechar-perfil-motorista");
+  const botaoEditarPerfil = document.getElementById("editar-perfil-motorista");
+  const botaoCancelarPerfil = document.getElementById("cancelar-perfil-motorista");
+  const botaoSalvarPerfil = dialogoPerfil?.querySelector(".botao-perfil-salvar-motorista");
+  const campoNomePerfil = document.getElementById("perfil-motorista-nome");
+  const campoTelefonePerfil = document.getElementById("perfil-motorista-telefone");
+  const botaoAvatar = document.getElementById("avatar-perfil-motorista");
+  const ficheiroAvatar = document.getElementById("ficheiro-avatar-motorista");
+  const imagemPerfil = document.getElementById("imagem-perfil-motorista");
+  const imagemCabecalho = botaoAbrirPerfil?.querySelector("img");
+  const dadosOriginaisPerfil = {
+    nome: campoNomePerfil?.dataset.original || campoNomePerfil?.value || "",
+    telefone: campoTelefonePerfil?.dataset.original || campoTelefonePerfil?.value || "",
+  };
+
+  const ativarModoEdicao = () => {
+    [campoNomePerfil, campoTelefonePerfil].forEach((campo) => {
+      if (campo) campo.readOnly = false;
+    });
+    dialogoPerfil?.classList.add("modo-edicao-perfil-motorista");
+    if (botaoEditarPerfil) botaoEditarPerfil.hidden = true;
+    if (botaoCancelarPerfil) botaoCancelarPerfil.hidden = false;
+    if (botaoSalvarPerfil) botaoSalvarPerfil.hidden = false;
+    campoNomePerfil?.focus();
+  };
+
+  const voltarModoVisualizacao = () => {
+    if (campoNomePerfil) {
+      campoNomePerfil.value = dadosOriginaisPerfil.nome;
+      campoNomePerfil.readOnly = true;
+    }
+    if (campoTelefonePerfil) {
+      campoTelefonePerfil.value = dadosOriginaisPerfil.telefone;
+      campoTelefonePerfil.readOnly = true;
+    }
+    dialogoPerfil?.classList.remove("modo-edicao-perfil-motorista");
+    if (botaoEditarPerfil) botaoEditarPerfil.hidden = false;
+    if (botaoCancelarPerfil) botaoCancelarPerfil.hidden = true;
+    if (botaoSalvarPerfil) botaoSalvarPerfil.hidden = true;
+  };
+
+  if (dialogoPerfil && botaoAbrirPerfil) {
+    const fecharPerfil = () => {
+      voltarModoVisualizacao();
+      dialogoPerfil.close();
+    };
+
+    botaoAbrirPerfil.addEventListener("click", () => {
+      voltarModoVisualizacao();
+      dialogoPerfil.showModal();
+    });
+    botaoFecharPerfil?.addEventListener("click", fecharPerfil);
+    botaoEditarPerfil?.addEventListener("click", ativarModoEdicao);
+    botaoCancelarPerfil?.addEventListener("click", voltarModoVisualizacao);
+    dialogoPerfil.addEventListener("cancel", voltarModoVisualizacao);
+
+    const temErroPerfil = Boolean(
+      dialogoPerfil.querySelector(".aviso-perfil-erro-motorista") ||
+      dialogoPerfil.querySelector(".erro-perfil-motorista")
+    );
+    if (
+      dialogoPerfil.querySelector(".aviso-perfil-sucesso-motorista") ||
+      temErroPerfil
+    ) {
+      dialogoPerfil.showModal();
+      if (temErroPerfil) ativarModoEdicao();
+    }
+  }
+
+  botaoAvatar?.addEventListener("click", () => ficheiroAvatar?.click());
+  ficheiroAvatar?.addEventListener("change", () => {
+    const ficheiro = ficheiroAvatar.files?.[0];
+    if (!ficheiro || !ficheiro.type.startsWith("image/")) return;
+    if (ficheiro.size > 5 * 1024 * 1024) {
+      window.alert("Escolha uma imagem com no máximo 5 MB.");
+      ficheiroAvatar.value = "";
+      return;
+    }
+
+    const leitor = new FileReader();
+    leitor.addEventListener("load", () => {
+      if (typeof leitor.result !== "string") return;
+      if (imagemPerfil) imagemPerfil.src = leitor.result;
+      if (imagemCabecalho) imagemCabecalho.src = leitor.result;
+    });
+    leitor.readAsDataURL(ficheiro);
+  });
+
   const mapa = document.getElementById("mapa-viagem");
 
   if (mapa) {

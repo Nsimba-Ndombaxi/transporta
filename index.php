@@ -143,6 +143,13 @@
         </a>
         <p>Encontramos o caminho certo para si.</p>
         <div class="rodape-links"><a href="./login.php">Login</a><a href="./cadastrar-se.php">Criar conta</a></div>
+        <div class="rodape-creditos">
+            <p>&copy; <?= date('Y') ?> Transporta. Criado por Nsimba Ndombaxi.</p>
+            <div class="rodape-criador" aria-label="Dados do criador">
+                <span>Telefone: 956807829  </span>
+                <a href="https://github.com/Nsimba-Ndombaxi" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+            </div>
+        </div>
     </footer>
     <script src="./public/js/index.js?v=<?= filemtime(__DIR__ . '/public/js/index.js') ?>" defer></script>
 

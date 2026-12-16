@@ -1,4 +1,125 @@
 (() => {
+  const dialogoPerfil = document.getElementById("dialogo-perfil");
+  const botaoAbrirPerfil = document.getElementById("abrir-perfil");
+  const botaoFecharPerfil = document.getElementById("fechar-perfil");
+  const botaoCancelarPerfil = document.getElementById("cancelar-perfil");
+  const botaoEditarPerfil = document.getElementById("editar-perfil");
+  const botaoSalvarPerfil = dialogoPerfil?.querySelector(".botao-perfil-salvar");
+  const campoNomePerfil = document.getElementById("perfil-nome");
+  const campoTelefonePerfil = document.getElementById("perfil-telefone");
+  const botaoAvatar = document.getElementById("avatar-perfil");
+  const ficheiroAvatar = document.getElementById("ficheiro-avatar");
+  const imagemPerfil = document.getElementById("imagem-perfil");
+  const imagemCabecalho = botaoAbrirPerfil?.querySelector("img");
+  let dadosOriginaisPerfil = {
+    nome: campoNomePerfil?.dataset.original || campoNomePerfil?.value || "",
+    telefone: campoTelefonePerfil?.dataset.original || campoTelefonePerfil?.value || "",
+  };
+
+  const ativarModoEdicao = () => {
+    [campoNomePerfil, campoTelefonePerfil].forEach((campo) => {
+      if (campo) campo.readOnly = false;
+    });
+    dialogoPerfil?.classList.add("modo-edicao");
+    if (botaoEditarPerfil) botaoEditarPerfil.hidden = true;
+    if (botaoCancelarPerfil) botaoCancelarPerfil.hidden = false;
+    if (botaoSalvarPerfil) botaoSalvarPerfil.hidden = false;
+    campoNomePerfil?.focus();
+  };
+
+  const voltarModoVisualizacao = () => {
+    if (campoNomePerfil) {
+      campoNomePerfil.value = dadosOriginaisPerfil.nome;
+      campoNomePerfil.readOnly = true;
+    }
+    if (campoTelefonePerfil) {
+      campoTelefonePerfil.value = dadosOriginaisPerfil.telefone;
+      campoTelefonePerfil.readOnly = true;
+    }
+    dialogoPerfil?.classList.remove("modo-edicao");
+    if (botaoEditarPerfil) botaoEditarPerfil.hidden = false;
+    if (botaoCancelarPerfil) botaoCancelarPerfil.hidden = true;
+    if (botaoSalvarPerfil) botaoSalvarPerfil.hidden = true;
+  };
+
+  if (dialogoPerfil && botaoAbrirPerfil) {
+    const fecharPerfil = () => {
+      voltarModoVisualizacao();
+      dialogoPerfil.close();
+    };
+
+    botaoAbrirPerfil.addEventListener("click", () => {
+      voltarModoVisualizacao();
+      dialogoPerfil.showModal();
+    });
+    botaoFecharPerfil?.addEventListener("click", fecharPerfil);
+    botaoEditarPerfil?.addEventListener("click", ativarModoEdicao);
+    botaoCancelarPerfil?.addEventListener("click", voltarModoVisualizacao);
+    dialogoPerfil.addEventListener("cancel", voltarModoVisualizacao);
+
+    const temErroPerfil = Boolean(
+      dialogoPerfil.querySelector(".aviso-perfil-erro") ||
+      dialogoPerfil.querySelector(".erro-perfil")
+    );
+    if (
+      dialogoPerfil.querySelector(".aviso-perfil-sucesso") ||
+      temErroPerfil
+    ) {
+      dialogoPerfil.showModal();
+      if (temErroPerfil) ativarModoEdicao();
+    }
+  }
+
+  const dialogoNotificacoes = document.getElementById("dialogo-notificacoes");
+  const botaoAbrirNotificacoes = document.getElementById("abrir-notificacoes");
+  const botaoFecharNotificacoes = document.getElementById("fechar-notificacoes");
+
+  if (dialogoNotificacoes && botaoAbrirNotificacoes) {
+    botaoAbrirNotificacoes.addEventListener("click", () => {
+      dialogoNotificacoes.showModal();
+    });
+    if (dialogoNotificacoes.querySelector(".aviso-notificacoes")) {
+      dialogoNotificacoes.showModal();
+    }
+    botaoFecharNotificacoes?.addEventListener("click", () => {
+      dialogoNotificacoes.close();
+    });
+    dialogoNotificacoes.addEventListener("click", (evento) => {
+      if (evento.target === dialogoNotificacoes) {
+        dialogoNotificacoes.close();
+      }
+    });
+
+    dialogoNotificacoes.querySelectorAll(".formulario-acao-pedido").forEach((formulario) => {
+      formulario.addEventListener("submit", (evento) => {
+        const botao = evento.submitter;
+        const confirmacao = botao?.dataset.confirmacao;
+        if (confirmacao && !window.confirm(confirmacao)) {
+          evento.preventDefault();
+        }
+      });
+    });
+  }
+
+  botaoAvatar?.addEventListener("click", () => ficheiroAvatar?.click());
+  ficheiroAvatar?.addEventListener("change", () => {
+    const ficheiro = ficheiroAvatar.files?.[0];
+    if (!ficheiro || !ficheiro.type.startsWith("image/")) return;
+    if (ficheiro.size > 5 * 1024 * 1024) {
+      window.alert("Escolha uma imagem com no máximo 5 MB.");
+      ficheiroAvatar.value = "";
+      return;
+    }
+
+    const leitor = new FileReader();
+    leitor.addEventListener("load", () => {
+      if (typeof leitor.result !== "string") return;
+      if (imagemPerfil) imagemPerfil.src = leitor.result;
+      if (imagemCabecalho) imagemCabecalho.src = leitor.result;
+    });
+    leitor.readAsDataURL(ficheiro);
+  });
+
   const formulario = document.getElementById("formulario-pedido");
   if (!formulario) {
     return;
@@ -41,17 +162,6 @@
     opcao.addEventListener("change", atualizarDetalhesServico);
   });
   atualizarDetalhesServico();
-
-  const dataHora = document.getElementById("data-hora");
-  if (dataHora) {
-    const agora = new Date();
-    agora.setMinutes(agora.getMinutes() + 1);
-    agora.setSeconds(0, 0);
-    const diferencaFuso = agora.getTimezoneOffset() * 60000;
-    dataHora.min = new Date(agora.getTime() - diferencaFuso)
-      .toISOString()
-      .slice(0, 16);
-  }
 
   let mapa;
   let camadaRota;
@@ -502,7 +612,10 @@
   botaoRota.addEventListener("click", encontrarRota);
   inicializarMapa();
 
-  formulario.addEventListener("submit", (evento) => {
+  formulario.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const botaoEnviar = formulario.querySelector(".botao-enviar");
+
     const coordenadasValidas = [
       [origemLatitude.value, origemLongitude.value],
       [destinoLatitude.value, destinoLongitude.value],
@@ -532,6 +645,93 @@
     if (!opcaoSelecionada || opcaoSelecionada.value !== "analise") {
       evento.preventDefault();
       document.getElementById("opcao-orcamento").focus();
+    }
+
+    if (botaoEnviar?.disabled) {
+      return;
+    }
+
+    if (!coordenadasValidas) {
+      return;
+    }
+    const opcaoSelecionadaValida = Boolean(
+      document.querySelector('input[name="opcao_transporte"]:checked')
+    );
+    if (!opcaoSelecionadaValida) {
+      return;
+    }
+
+    botaoEnviar.disabled = true;
+    const textoOriginal = botaoEnviar.innerHTML;
+    botaoEnviar.textContent = "A enviar...";
+
+    try {
+      const resposta = await fetch(formulario.action, {
+        method: "POST",
+        body: new FormData(formulario),
+        headers: {
+          Accept: "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const dados = await resposta.json();
+      if (!dados || typeof dados.mensagem !== "string") {
+        throw new Error("Resposta inválida do servidor.");
+      }
+
+      let avisoPedido = formulario.parentElement.querySelector(
+        ":scope > .aviso-pedido-async"
+      );
+      if (!avisoPedido) {
+        avisoPedido = document.createElement("div");
+        avisoPedido.className =
+          "aviso-pedido aviso-pedido-async";
+        avisoPedido.setAttribute("role", "status");
+        formulario.before(avisoPedido);
+      }
+      avisoPedido.className =
+        `aviso-pedido aviso-pedido-async ${
+          dados.sucesso ? "aviso-sucesso" : "aviso-erro"
+        }`;
+      avisoPedido.setAttribute(
+        "role",
+        dados.sucesso ? "status" : "alert"
+      );
+      avisoPedido.textContent = dados.mensagem;
+
+      if (typeof dados.csrf_token === "string") {
+        const csrf = formulario.querySelector('[name="csrf_token"]');
+        if (csrf) csrf.value = dados.csrf_token;
+      }
+
+      if (dados.sucesso && dados.limpar_pedido) {
+        const servicoAtivo = formulario.querySelector(
+          'input[name="servico"]:checked'
+        );
+        formulario.reset();
+        if (servicoAtivo) servicoAtivo.checked = true;
+        limparCoordenadasSelecionadas();
+        limparRota("Pedido enviado. Calcule um novo percurso para outro pedido.");
+        resumoRota.hidden = true;
+        botaoEnviar.disabled = false;
+        botaoEnviar.innerHTML = textoOriginal;
+        return;
+      }
+    } catch (erro) {
+      const avisoPedido = formulario.parentElement.querySelector(
+        ":scope > .aviso-pedido-async"
+      ) || document.createElement("div");
+      if (!avisoPedido.parentElement) formulario.before(avisoPedido);
+      avisoPedido.className = "aviso-pedido aviso-pedido-async aviso-erro";
+      avisoPedido.setAttribute("role", "alert");
+      avisoPedido.textContent =
+        "Não foi possível enviar o pedido agora. Os dados preenchidos foram preservados.";
+      console.error("Falha ao enviar pedido:", erro);
+    } finally {
+      botaoEnviar.disabled = false;
+      botaoEnviar.innerHTML = textoOriginal;
     }
   });
 })();

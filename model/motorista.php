@@ -112,7 +112,7 @@ function obterMotoristaSessao(PDO $pdo): ?array
     }
 
     $consulta = $pdo->prepare(
-        'SELECT id, nome, disponibilidade, estado
+        'SELECT id, nome, telefone, disponibilidade, estado
          FROM motoristas
          WHERE id = :id
          LIMIT 1'

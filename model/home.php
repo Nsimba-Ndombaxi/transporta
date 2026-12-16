@@ -15,10 +15,25 @@ $dadosPedido = [
     'servico' => 'reboque',
     'origem' => '',
     'destino' => '',
-    'data_hora' => '',
     'detalhes' => [],
 ];
+$dadosPerfilCliente = [
+    'nome_completo' => '',
+    'telefone' => '',
+];
+$dadosOriginaisPerfil = [
+    'nome_completo' => '',
+    'telefone' => '',
+];
+$errosPerfil = [];
+$mensagemPerfil = $_SESSION['mensagem_perfil'] ?? '';
+unset($_SESSION['mensagem_perfil']);
 $pedidosCliente = [];
+$viagemAtiva = null;
+$quantidadeNotificacoes = 0;
+$mensagemNotificacoes = $_SESSION['mensagem_notificacoes'] ?? '';
+$erroNotificacoes = $_SESSION['erro_notificacoes'] ?? '';
+unset($_SESSION['mensagem_notificacoes'], $_SESSION['erro_notificacoes']);
 $localizacaoCliente = null;
 $localizacaoMotorista = null;
 $erroPedidos = '';
@@ -35,9 +50,77 @@ function valorPostHome(string $campo): string
     return is_string($valor) || is_numeric($valor) ? (string) $valor : '';
 }
 
+function respostaAssincronaHomeSolicitada(): bool
+{
+    $accept = (string) ($_SERVER['HTTP_ACCEPT'] ?? '');
+    $pedidoCom = (string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '');
+
+    return str_contains($accept, 'application/json')
+        || strcasecmp($pedidoCom, 'XMLHttpRequest') === 0;
+}
+
+function responderJsonHome(bool $sucesso, string $mensagem, array $erros = [], bool $limparPedido = false): never
+{
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode([
+        'sucesso' => $sucesso,
+        'mensagem' => $mensagem,
+        'erros' => $erros,
+        'limpar_pedido' => $limparPedido,
+        'csrf_token' => $_SESSION['csrf_home'] ?? null,
+    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    exit;
+}
+
 function estadoPedidoAceite(string $estado): bool
 {
     return in_array($estado, ['aceite', 'a_caminho', 'no_local', 'em_curso'], true);
+}
+
+function nomeEstadoPedidoCliente(string $estado): string
+{
+    return [
+        'pendente' => 'Pendente de análise',
+        'a_procurar_motorista' => 'À procura de motorista',
+        'aceite' => 'Aceite por motorista',
+        'a_caminho' => 'Motorista a caminho',
+        'no_local' => 'Motorista no local',
+        'em_curso' => 'Serviço em curso',
+        'concluido' => 'Concluído',
+        'cancelado' => 'Cancelado',
+        'sem_motorista' => 'Sem motorista disponível',
+    ][$estado] ?? 'Estado em atualização';
+}
+
+function obterViagemAtivaCliente(PDO $pdo, int $clienteId): ?array
+{
+    $consulta = $pdo->prepare(
+        'SELECT id, servico, origem, destino, estado, criado_em,
+                gps_autorizado, latitude_cliente, longitude_cliente,
+                latitude_motorista, longitude_motorista,
+                motorista_partilha_localizacao
+         FROM pedidos
+         WHERE cliente_id = :cliente_id
+           AND oculto_cliente = 0
+           AND estado IN ("aceite", "a_caminho", "no_local", "em_curso")
+         ORDER BY criado_em DESC, id DESC
+         LIMIT 1'
+    );
+    $consulta->execute(['cliente_id' => $clienteId]);
+    $viagem = $consulta->fetch(PDO::FETCH_ASSOC);
+
+    return $viagem === false ? null : $viagem;
+}
+
+function pedidoPodeSerCanceladoCliente(string $estado): bool
+{
+    return in_array($estado, ['pendente', 'a_procurar_motorista'], true);
+}
+
+function pedidoPodeSerArquivadoCliente(string $estado): bool
+{
+    return in_array($estado, ['concluido', 'cancelado', 'sem_motorista'], true);
 }
 
 function clienteEstaAtivo(PDO $pdo, int $clienteId): bool
@@ -110,6 +193,12 @@ function criarTabelaPedidos(PDO $pdo): void
             CONSTRAINT fk_pedidos_cliente FOREIGN KEY (cliente_id) REFERENCES clientes(id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
     );
+
+    if (!colunaExisteAdministracao($pdo, 'pedidos', 'oculto_cliente')) {
+        $pdo->exec(
+            'ALTER TABLE pedidos ADD COLUMN oculto_cliente TINYINT(1) NOT NULL DEFAULT 0'
+        );
+    }
 }
 
 require_once __DIR__ . '/admin.php';
@@ -181,6 +270,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['email'], $_POST['senh
     }
 }
 
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST'
+    && isset($_POST['tipo_formulario'])
+    && $_POST['tipo_formulario'] === 'terminar_sessao'
+) {
+    $tokenSessao = $_SESSION['csrf_home'] ?? '';
+    $tokenRecebido = valorPostHome('csrf_token');
+
+    if (!empty($_SESSION['administrador_id'])) {
+        header('Location: ./administrador.php');
+        exit;
+    }
+
+    if (!empty($_SESSION['motorista_id'])) {
+        header('Location: ./motorista.php');
+        exit;
+    }
+
+    if (
+        empty($_SESSION['cliente_id'])
+        || !is_string($tokenSessao)
+        || $tokenSessao === ''
+        || !hash_equals($tokenSessao, $tokenRecebido)
+    ) {
+        $_SESSION['erro_login'] = 'A sessão expirou. Atualize a página e tente novamente.';
+        header('Location: ./login.php');
+        exit;
+    }
+
+    unset(
+        $_SESSION['cliente_id'],
+        $_SESSION['cliente_nome'],
+        $_SESSION['csrf_home']
+    );
+    session_regenerate_id(true);
+    header('Location: ./login.php');
+    exit;
+}
+
 if (!empty($_SESSION['administrador_id'])) {
     unset(
         $_SESSION['cliente_id'],
@@ -207,11 +335,100 @@ if (!empty($_SESSION['cliente_id'])) {
             header('Location: ./login.php');
             exit;
         }
+
+        $consultaPerfil = $pdo->prepare(
+            'SELECT nome_completo, telefone FROM clientes WHERE id = :id AND bloqueado = 0 LIMIT 1'
+        );
+        $consultaPerfil->execute(['id' => (int) $_SESSION['cliente_id']]);
+        $perfilCliente = $consultaPerfil->fetch(PDO::FETCH_ASSOC);
+        if ($perfilCliente) {
+            $dadosPerfilCliente = [
+                'nome_completo' => (string) $perfilCliente['nome_completo'],
+                'telefone' => (string) $perfilCliente['telefone'],
+            ];
+            $dadosOriginaisPerfil = $dadosPerfilCliente;
+            $_SESSION['cliente_nome'] = $dadosPerfilCliente['nome_completo'];
+        }
     } catch (PDOException $erro) {
         error_log($erro->getMessage());
         $_SESSION['erro_login'] = 'Não foi possível verificar a sua sessão. Tente novamente.';
         header('Location: ./login.php');
         exit;
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) && $_POST['tipo_formulario'] === 'perfil') {
+    if (!hash_equals($_SESSION['csrf_home'], valorPostHome('csrf_token'))) {
+        $errosPerfil['geral'] = 'A sessão expirou. Atualize a página e tente novamente.';
+    } elseif (empty($_SESSION['cliente_id'])) {
+        $_SESSION['erro_login'] = 'Inicie sessão para editar o seu perfil.';
+        header('Location: ./login.php');
+        exit;
+    } else {
+        $dadosPerfilCliente['nome_completo'] = preg_replace(
+            '/\s+/u',
+            ' ',
+            trim(valorPostHome('nome_completo'))
+        );
+        $telefoneOriginal = trim(valorPostHome('telefone'));
+        $telefoneFormatado = preg_match('/^\+?[0-9][0-9\s().-]*$/D', $telefoneOriginal) === 1;
+        $dadosPerfilCliente['telefone'] = $telefoneFormatado
+            ? preg_replace('/[^0-9+]/', '', $telefoneOriginal)
+            : $telefoneOriginal;
+
+        if (
+            mb_strlen($dadosPerfilCliente['nome_completo'], 'UTF-8') < 3 ||
+            mb_strlen($dadosPerfilCliente['nome_completo'], 'UTF-8') > 120
+        ) {
+            $errosPerfil['nome_completo'] = 'Informe um nome com 3 a 120 caracteres.';
+        }
+        if (!preg_match('/^\+?[0-9]{7,15}$/D', $dadosPerfilCliente['telefone'])) {
+            $errosPerfil['telefone'] = 'Informe um telefone com código do país e 7 a 15 dígitos.';
+        }
+
+        if (!$errosPerfil) {
+            try {
+                require_once __DIR__ . '/conexao.php';
+                $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+                $atualizarPerfil = $pdo->prepare(
+                    'UPDATE clientes
+                     SET nome_completo = :nome_completo, telefone = :telefone
+                     WHERE id = :id AND bloqueado = 0'
+                );
+                $atualizarPerfil->execute([
+                    'nome_completo' => $dadosPerfilCliente['nome_completo'],
+                    'telefone' => $dadosPerfilCliente['telefone'],
+                    'id' => (int) $_SESSION['cliente_id'],
+                ]);
+
+                if ($atualizarPerfil->rowCount() !== 1) {
+                    $consultaAtual = $pdo->prepare(
+                        'SELECT id FROM clientes
+                         WHERE id = :id AND bloqueado = 0
+                         AND nome_completo = :nome_completo
+                         AND telefone = :telefone
+                         LIMIT 1'
+                    );
+                    $consultaAtual->execute([
+                        'id' => (int) $_SESSION['cliente_id'],
+                        'nome_completo' => $dadosPerfilCliente['nome_completo'],
+                        'telefone' => $dadosPerfilCliente['telefone'],
+                    ]);
+                    if (!$consultaAtual->fetch()) {
+                        throw new RuntimeException('Não foi possível confirmar a atualização do perfil.');
+                    }
+                }
+
+                $_SESSION['cliente_nome'] = $dadosPerfilCliente['nome_completo'];
+                $_SESSION['mensagem_perfil'] = 'Perfil atualizado com sucesso.';
+                $_SESSION['csrf_home'] = bin2hex(random_bytes(32));
+                header('Location: ./home.php');
+                exit;
+            } catch (PDOException | RuntimeException $erro) {
+                error_log($erro->getMessage());
+                $errosPerfil['geral'] = 'Não foi possível guardar as alterações agora. Tente novamente.';
+            }
+        }
     }
 }
 
@@ -227,7 +444,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
         $dadosPedido['servico'] = valorPostHome('servico');
         $dadosPedido['origem'] = trim(valorPostHome('origem'));
         $dadosPedido['destino'] = trim(valorPostHome('destino'));
-        $dadosPedido['data_hora'] = trim(valorPostHome('data_hora'));
 
         if (!in_array($dadosPedido['servico'], $servicosValidos, true)) {
             $errosPedido['servico'] = 'Escolha um dos serviços disponíveis.';
@@ -268,17 +484,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
         }
         if (valorPostHome('opcao_transporte') !== 'analise') {
             $errosPedido['opcao_transporte'] = 'Selecione a opção de pedido de orçamento.';
-        }
-
-        $dataHora = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $dadosPedido['data_hora']);
-        $errosDataHora = DateTimeImmutable::getLastErrors();
-        if (
-            !$dataHora ||
-            ($errosDataHora !== false && ($errosDataHora['warning_count'] > 0 || $errosDataHora['error_count'] > 0)) ||
-            $dataHora->format('Y-m-d\TH:i') !== $dadosPedido['data_hora'] ||
-            $dataHora <= new DateTimeImmutable()
-        ) {
-            $errosPedido['data_hora'] = 'Escolha uma data e hora futuras válidas.';
         }
 
         $detalhes = [];
@@ -328,6 +533,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
             $errosPedido['geral'] = 'A localização só pode ser enviada após a sua autorização e com coordenadas válidas.';
         }
 
+        if ($errosPedido && respostaAssincronaHomeSolicitada()) {
+            responderJsonHome(false, 'Não foi possível enviar o pedido. Corrija os campos indicados.', $errosPedido, false);
+        }
+
         if (!$errosPedido) {
             try {
                 require_once __DIR__ . '/conexao.php';
@@ -336,6 +545,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
                 criarEstruturaMotorista($pdo);
                 $pdo->beginTransaction();
                 try {
+                    $bloquearCliente = $pdo->prepare(
+                        'SELECT id
+                         FROM clientes
+                         WHERE id = :id AND bloqueado = 0
+                         FOR UPDATE'
+                    );
+                    $bloquearCliente->execute(['id' => (int) $_SESSION['cliente_id']]);
+                    if (!$bloquearCliente->fetch()) {
+                        throw new InvalidArgumentException('A sua conta não está disponível para criar pedidos.');
+                    }
+
+                    $viagemAtiva = obterViagemAtivaCliente($pdo, (int) $_SESSION['cliente_id']);
+                    if ($viagemAtiva !== null) {
+                        throw new InvalidArgumentException(
+                            'Não pode criar um novo pedido enquanto tiver uma viagem em curso (' .
+                            nomeEstadoPedidoCliente((string) $viagemAtiva['estado']) .
+                            '). Aguarde a conclusão ou o cancelamento da viagem atual.'
+                        );
+                    }
+
                     $inserirPedido = $pdo->prepare(
                         'INSERT INTO pedidos
                         (
@@ -345,7 +574,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
                         )
                         VALUES
                         (
-                            :cliente_id, :servico, :origem, :destino, :data_hora, :detalhes,
+                            :cliente_id, :servico, :origem, :destino, NOW(), :detalhes,
                             :origem_latitude, :origem_longitude, :destino_latitude, :destino_longitude,
                             :rota_geojson, :latitude_cliente, :longitude_cliente, :gps_autorizado
                         )'
@@ -355,7 +584,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
                         'servico' => $dadosPedido['servico'],
                         'origem' => $dadosPedido['origem'],
                         'destino' => $dadosPedido['destino'],
-                        'data_hora' => $dataHora->format('Y-m-d H:i:s'),
                         'detalhes' => json_encode($detalhes, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                         'origem_latitude' => $origemLatitude,
                         'origem_longitude' => $origemLongitude,
@@ -377,17 +605,155 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipo_formulario']) &&
                     throw $erro;
                 }
 
-                $_SESSION['mensagem_pedido'] = $ofertaCriada
+                $mensagemPedido = $ofertaCriada
                     ? 'Pedido enviado. O primeiro motorista elegível tem 60 segundos para responder; o orçamento será confirmado pela equipa.'
                     : 'Pedido enviado, mas não há motorista elegível disponível neste momento.';
+                $_SESSION['mensagem_pedido'] = $mensagemPedido;
+                $_SESSION['csrf_home'] = bin2hex(random_bytes(32));
+                if (respostaAssincronaHomeSolicitada()) {
+                    responderJsonHome(true, $mensagemPedido, [], true);
+                }
                 header('Location: ./home.php');
                 exit;
-            } catch (PDOException | JsonException | InvalidArgumentException $erro) {
+            } catch (InvalidArgumentException $erro) {
+                error_log($erro->getMessage());
+                $errosPedido['geral'] = $erro->getMessage();
+                if (respostaAssincronaHomeSolicitada()) {
+                    responderJsonHome(false, $erro->getMessage(), $errosPedido, false);
+                }
+            } catch (PDOException | JsonException $erro) {
                 error_log($erro->getMessage());
                 $errosPedido['geral'] = 'Não foi possível guardar o pedido agora. Tente novamente.';
+                if (respostaAssincronaHomeSolicitada()) {
+                    responderJsonHome(false, $errosPedido['geral'], $errosPedido, false);
+                }
             }
         }
     }
+}
+
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST'
+    && isset($_POST['tipo_formulario'])
+    && $_POST['tipo_formulario'] === 'acao_pedido'
+) {
+    $tokenSessao = $_SESSION['csrf_home'] ?? '';
+    $tokenRecebido = valorPostHome('csrf_token');
+
+    if (
+        empty($_SESSION['cliente_id'])
+        || !is_string($tokenSessao)
+        || $tokenSessao === ''
+        || !hash_equals($tokenSessao, $tokenRecebido)
+    ) {
+        $_SESSION['erro_notificacoes'] = 'Não foi possível autorizar esta ação. Atualize a página e tente novamente.';
+        header('Location: ./home.php');
+        exit;
+    }
+
+    $pedidoId = filter_var(
+        $_POST['pedido_id'] ?? null,
+        FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1]]
+    );
+    $acao = valorPostHome('acao');
+
+    if ($pedidoId === false || !in_array($acao, ['cancelar', 'arquivar'], true)) {
+        $_SESSION['erro_notificacoes'] = 'A ação solicitada é inválida.';
+        header('Location: ./home.php');
+        exit;
+    }
+
+    try {
+        require_once __DIR__ . '/conexao.php';
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        criarEstruturaMotorista($pdo);
+        criarTabelaPedidos($pdo);
+
+        $pdo->beginTransaction();
+        $bloquearPedido = $pdo->prepare(
+            'SELECT id, estado, motorista_id
+             FROM pedidos
+             WHERE id = :id AND cliente_id = :cliente_id
+             FOR UPDATE'
+        );
+        $bloquearPedido->execute([
+            'id' => (int) $pedidoId,
+            'cliente_id' => (int) $_SESSION['cliente_id'],
+        ]);
+        $pedido = $bloquearPedido->fetch(PDO::FETCH_ASSOC);
+
+        if (!$pedido) {
+            throw new InvalidArgumentException('Este pedido não pertence à sua conta.');
+        }
+
+        $estadoAtual = (string) $pedido['estado'];
+
+        if ($acao === 'cancelar') {
+            if (!pedidoPodeSerCanceladoCliente($estadoAtual)) {
+                throw new InvalidArgumentException('Este pedido já não pode ser cancelado.');
+            }
+
+            $atualizarPedido = $pdo->prepare(
+                'UPDATE pedidos SET estado = :novo_estado
+                 WHERE id = :id AND cliente_id = :cliente_id'
+            );
+            $atualizarPedido->execute([
+                'novo_estado' => 'cancelado',
+                'id' => (int) $pedidoId,
+                'cliente_id' => (int) $_SESSION['cliente_id'],
+            ]);
+
+            $cancelarOfertas = $pdo->prepare(
+                'UPDATE ofertas_pedidos
+                 SET estado = :novo_estado, resposta_em = NOW()
+                 WHERE pedido_id = :pedido_id AND estado = :estado_atual'
+            );
+            $cancelarOfertas->execute([
+                'novo_estado' => 'cancelado',
+                'pedido_id' => (int) $pedidoId,
+                'estado_atual' => 'pendente',
+            ]);
+
+            registarAlteracaoEstadoPedido(
+                $pdo,
+                (int) $pedidoId,
+                null,
+                $estadoAtual,
+                'cancelado'
+            );
+            $_SESSION['mensagem_notificacoes'] = 'Pedido cancelado com sucesso.';
+        } else {
+            if (!pedidoPodeSerArquivadoCliente($estadoAtual)) {
+                throw new InvalidArgumentException('Este pedido ainda não pode ser arquivado.');
+            }
+
+            $arquivarPedido = $pdo->prepare(
+                'UPDATE pedidos SET oculto_cliente = 1
+                 WHERE id = :id AND cliente_id = :cliente_id'
+            );
+            $arquivarPedido->execute([
+                'id' => (int) $pedidoId,
+                'cliente_id' => (int) $_SESSION['cliente_id'],
+            ]);
+            $_SESSION['mensagem_notificacoes'] = 'Pedido arquivado da sua área de notificações.';
+        }
+
+        $pdo->commit();
+    } catch (Throwable $erro) {
+        if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log($erro->getMessage());
+        $_SESSION['erro_notificacoes'] =
+            $erro instanceof InvalidArgumentException
+                ? $erro->getMessage()
+                : 'Não foi possível atualizar o pedido agora. Tente novamente.';
+    }
+
+    $_SESSION['csrf_home'] = bin2hex(random_bytes(32));
+    header('Location: ./home.php');
+    exit;
 }
 
 if (!empty($_SESSION['cliente_id'])) {
@@ -403,6 +769,7 @@ if (!empty($_SESSION['cliente_id'])) {
                 motorista_partilha_localizacao, criado_em
             FROM pedidos
             WHERE cliente_id = :cliente_id
+                AND oculto_cliente = 0
             ORDER BY CASE WHEN estado IN (\'aceite\', \'a_caminho\', \'no_local\', \'em_curso\') THEN 0 ELSE 1 END,
                 criado_em DESC
             LIMIT 10'
@@ -410,7 +777,21 @@ if (!empty($_SESSION['cliente_id'])) {
         $consultaPedidos->execute(['cliente_id' => (int) $_SESSION['cliente_id']]);
         $pedidosCliente = $consultaPedidos->fetchAll(PDO::FETCH_ASSOC);
 
-        $pedidoMapa = $pedidosCliente[0] ?? null;
+        $contarNotificacoes = $pdo->prepare(
+            'SELECT COUNT(*)
+             FROM pedidos
+             WHERE cliente_id = :cliente_id
+               AND oculto_cliente = 0
+               AND estado IN (
+                   "pendente", "a_procurar_motorista", "aceite",
+                   "a_caminho", "no_local", "em_curso"
+               )'
+        );
+        $contarNotificacoes->execute(['cliente_id' => (int) $_SESSION['cliente_id']]);
+        $quantidadeNotificacoes = (int) $contarNotificacoes->fetchColumn();
+
+        $viagemAtiva = obterViagemAtivaCliente($pdo, (int) $_SESSION['cliente_id']);
+        $pedidoMapa = $viagemAtiva;
         if ($pedidoMapa) {
             if (
                 (int) $pedidoMapa['gps_autorizado'] === 1 &&
