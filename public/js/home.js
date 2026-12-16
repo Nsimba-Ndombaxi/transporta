@@ -699,7 +699,13 @@
         "role",
         dados.sucesso ? "status" : "alert"
       );
-      avisoPedido.textContent = dados.mensagem;
+      const erros = dados.erros && typeof dados.erros === "object"
+        ? Object.values(dados.erros).filter((erro) => typeof erro === "string")
+        : [];
+      avisoPedido.textContent =
+        erros.length > 0
+          ? `${dados.mensagem} ${erros.join(" ")}`
+          : dados.mensagem;
 
       if (typeof dados.csrf_token === "string") {
         const csrf = formulario.querySelector('[name="csrf_token"]');
@@ -707,14 +713,13 @@
       }
 
       if (dados.sucesso && dados.limpar_pedido) {
-        const servicoAtivo = formulario.querySelector(
-          'input[name="servico"]:checked'
-        );
         formulario.reset();
-        if (servicoAtivo) servicoAtivo.checked = true;
+        formulario.querySelector('input[name="servico"][value="reboque"]')
+          ?.setAttribute("checked", "checked");
         limparCoordenadasSelecionadas();
         limparRota("Pedido enviado. Calcule um novo percurso para outro pedido.");
         resumoRota.hidden = true;
+        atualizarDetalhesServico();
         botaoEnviar.disabled = false;
         botaoEnviar.innerHTML = textoOriginal;
         return;

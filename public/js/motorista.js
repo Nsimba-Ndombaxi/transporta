@@ -1,4 +1,83 @@
 (() => {
+  const posicaoRestaurar = sessionStorage.getItem("motorista-posicao-recarregamento");
+  const ancoraRestaurar = sessionStorage.getItem("motorista-ancora-recarregamento");
+  if (posicaoRestaurar !== null) {
+    sessionStorage.removeItem("motorista-posicao-recarregamento");
+    sessionStorage.removeItem("motorista-ancora-recarregamento");
+    window.requestAnimationFrame(() => {
+      if (ancoraRestaurar) {
+        document.getElementById(ancoraRestaurar)?.scrollIntoView({
+          block: "start",
+        });
+      } else {
+        window.scrollTo(0, Number.parseInt(posicaoRestaurar, 10) || 0);
+      }
+    });
+  }
+
+  document.querySelectorAll('form[method="post"], form:not([method])').forEach((formulario) => {
+    if (formulario.matches(".formulario-sair-motorista")) return;
+    formulario.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      if (formulario.dataset.envioEmCurso === "true") return;
+      formulario.dataset.envioEmCurso = "true";
+
+      const botao = evento.submitter;
+      if (botao) botao.disabled = true;
+      const secao = formulario.closest("section, dialog");
+      sessionStorage.setItem("motorista-posicao-recarregamento", String(window.scrollY));
+      sessionStorage.setItem(
+        "motorista-ancora-recarregamento",
+        secao?.id || "",
+      );
+
+      try {
+        const resposta = await fetch(formulario.action || "./motorista.php", {
+          method: "POST",
+          body: new FormData(formulario),
+          headers: {
+            Accept: "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+          },
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        const dados = await resposta.json();
+        if (!dados || typeof dados.mensagem !== "string") {
+          throw new Error("Resposta inválida do servidor.");
+        }
+
+        if (dados.sucesso) {
+          window.location.reload();
+          return;
+        }
+
+        let aviso = formulario.querySelector(".aviso-acao-assincrona");
+        if (!aviso) {
+          aviso = document.createElement("p");
+          aviso.className = "aviso-acao-assincrona aviso-erro-motorista";
+          aviso.setAttribute("role", "alert");
+          formulario.append(aviso);
+        }
+        aviso.textContent = dados.mensagem;
+      } catch (erro) {
+        let aviso = formulario.querySelector(".aviso-acao-assincrona");
+        if (!aviso) {
+          aviso = document.createElement("p");
+          aviso.className = "aviso-acao-assincrona aviso-erro-motorista";
+          aviso.setAttribute("role", "alert");
+          formulario.append(aviso);
+        }
+        aviso.textContent =
+          "Não foi possível concluir a ação. Tente novamente.";
+        console.error("Falha ao enviar ação do motorista:", erro);
+      } finally {
+        formulario.dataset.envioEmCurso = "false";
+        if (botao) botao.disabled = false;
+      }
+    });
+  });
+
   const dialogoPerfil = document.getElementById("dialogo-perfil-motorista");
   const botaoAbrirPerfil = document.getElementById("abrir-perfil-motorista");
   const botaoFecharPerfil = document.getElementById("fechar-perfil-motorista");

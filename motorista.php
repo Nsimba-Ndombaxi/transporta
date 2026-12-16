@@ -151,8 +151,14 @@ try {
                 $_SESSION['motorista_nome'] = $dadosPerfilMotorista['nome'];
                 $_SESSION['mensagem_perfil_motorista'] = 'Perfil atualizado com sucesso.';
                 $_SESSION['csrf_motorista'] = bin2hex(random_bytes(32));
+                if (respostaAssincronaMotoristaSolicitada()) {
+                    responderJsonMotorista(true, 'Perfil atualizado com sucesso.');
+                }
                 header('Location: ./motorista.php');
                 exit;
+            }
+            if (respostaAssincronaMotoristaSolicitada()) {
+                responderJsonMotorista(false, 'Não foi possível atualizar o perfil. Corrija os campos indicados.', $errosPerfilMotorista);
             }
         } elseif ($acao === 'disponibilidade') {
             $disponibilidade = is_string($_POST['disponibilidade'] ?? null)
@@ -194,6 +200,10 @@ try {
         }
 
         if (!($acao === 'perfil' && $errosPerfilMotorista)) {
+            if (respostaAssincronaMotoristaSolicitada()) {
+                $_SESSION['csrf_motorista'] = bin2hex(random_bytes(32));
+                responderJsonMotorista(true, $_SESSION['mensagem_motorista'] ?? 'Ação concluída com sucesso.');
+            }
             header('Location: ./motorista.php');
             exit;
         }
@@ -296,9 +306,15 @@ try {
     }
 } catch (InvalidArgumentException $erro) {
     $erroMotorista = $erro->getMessage();
+    if (respostaAssincronaMotoristaSolicitada() && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        responderJsonMotorista(false, $erroMotorista);
+    }
 } catch (PDOException $erro) {
     error_log($erro->getMessage());
     $erroMotorista = 'Não foi possível carregar a área do motorista. Tente novamente mais tarde.';
+    if (respostaAssincronaMotoristaSolicitada() && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        responderJsonMotorista(false, $erroMotorista);
+    }
 }
 
 if (!$motorista) {
