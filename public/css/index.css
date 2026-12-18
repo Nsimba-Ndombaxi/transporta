@@ -50,6 +50,11 @@ a:focus-visible {
   outline-offset: 4px;
 }
 
+button:focus-visible {
+  outline: 3px solid #e87580;
+  outline-offset: 3px;
+}
+
 .atalho-conteudo {
   position: absolute;
   z-index: 10;
@@ -659,6 +664,168 @@ a:focus-visible {
   color: var(--cor1);
 }
 
+.botao-cookies {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cor4);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botao-cookies:hover {
+  color: var(--cor1);
+}
+
+.aviso-cookies {
+  position: fixed;
+  z-index: 30;
+  right: 24px;
+  bottom: 24px;
+  width: min(520px, calc(100vw - 48px));
+  padding: 20px;
+  border: 1px solid rgb(22 45 58 / 12%);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 50px rgb(22 45 58 / 18%);
+}
+
+.aviso-cookies[hidden] {
+  display: none;
+}
+
+.aviso-cookies-etiqueta {
+  margin-bottom: 4px;
+  color: var(--cor1);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.aviso-cookies h2,
+.dialogo-cookies h2 {
+  color: var(--cor4);
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.aviso-cookies-conteudo p:last-child {
+  margin-top: 8px;
+  color: var(--cor-texto-suave);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.aviso-cookies-acoes,
+.dialogo-cookies-acoes {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.botao-cookies-acao {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #ddd5d1;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--cor4);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botao-cookies-aceitar {
+  border-color: var(--cor1);
+  background: var(--cor1);
+  color: #fff;
+}
+
+.botao-cookies-configurar {
+  border: 0;
+  background: transparent;
+  color: var(--cor4);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dialogo-cookies {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 22px;
+  border: 1px solid rgb(22 45 58 / 12%);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--cor2);
+  box-shadow: 0 20px 60px rgb(22 45 58 / 22%);
+}
+
+.dialogo-cookies::backdrop {
+  background: rgb(22 45 58 / 38%);
+}
+
+.dialogo-cookies-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dialogo-cookies-fechar {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border: 1px solid #e5dfdc;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--cor4);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.preferencia-cookies {
+  margin-top: 14px;
+  padding: 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid #eeeae7;
+}
+
+.preferencia-cookies h3 {
+  color: var(--cor4);
+  font-size: 18px;
+}
+
+.preferencia-cookies p {
+  margin-top: 3px;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.preferencia-cookies-estado {
+  flex: 0 0 auto;
+  color: var(--cor1);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#cookies-nao-essenciais {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .botao:hover {
     transform: translateY(-2px);
@@ -1006,6 +1173,25 @@ a:focus-visible {
   .cabecalho-secao h2,
   .como-funciona h2 {
     font-size: 34px;
+  }
+
+  .aviso-cookies {
+    right: 16px;
+    bottom: 16px;
+    width: calc(100vw - 32px);
+  }
+
+  .aviso-cookies-acoes {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .botao-cookies-acao {
+    width: 100%;
+  }
+
+  .preferencia-cookies {
+    align-items: flex-start;
   }
 }
 

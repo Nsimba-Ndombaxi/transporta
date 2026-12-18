@@ -1,4 +1,103 @@
 (() => {
+  const nomeCookieConsentimento = "transporta_consentimento";
+  const duracaoConsentimento = 60 * 60 * 24 * 180;
+
+  function lerCookie(nome) {
+    const prefixo = `${nome}=`;
+    return document.cookie
+      .split(";")
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith(prefixo))
+      ?.slice(prefixo.length) || null;
+  }
+
+  function guardarConsentimento(valor) {
+    const seguro = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie =
+      `${nomeCookieConsentimento}=${encodeURIComponent(valor)}`
+      + `; Max-Age=${duracaoConsentimento}; Path=/; SameSite=Lax${seguro}`;
+    window.transportaConsentimento = valor;
+  }
+
+  function reporConsentimento() {
+    const seguro = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie =
+      `${nomeCookieConsentimento}=; Max-Age=0; Path=/; SameSite=Lax${seguro}`;
+    window.transportaConsentimento = null;
+  }
+
+  const avisoCookies = document.getElementById("aviso-cookies");
+  const dialogoCookies = document.getElementById("dialogo-cookies");
+  const botaoAceitar = document.getElementById("aceitar-cookies");
+  const botaoRejeitar = document.getElementById("rejeitar-cookies");
+  const botaoConfigurar = document.getElementById("configurar-cookies");
+  const botaoAbrirPreferencias = document.getElementById("abrir-preferencias-cookies");
+  const botaoRepor = document.getElementById("repor-preferencias-cookies");
+
+  function fecharAviso() {
+    if (avisoCookies) {
+      avisoCookies.hidden = true;
+    }
+  }
+
+  function abrirDialogoPreferencias() {
+    if (!dialogoCookies) {
+      return;
+    }
+
+    if (typeof dialogoCookies.showModal === "function") {
+      dialogoCookies.showModal();
+    } else {
+      dialogoCookies.setAttribute("open", "");
+    }
+  }
+
+  function fecharDialogoPreferencias() {
+    if (!dialogoCookies) {
+      return;
+    }
+
+    if (typeof dialogoCookies.close === "function") {
+      dialogoCookies.close();
+    } else {
+      dialogoCookies.removeAttribute("open");
+    }
+  }
+
+  function escolherConsentimento(valor) {
+    guardarConsentimento(valor);
+    fecharAviso();
+  }
+
+  const escolhaGuardada = lerCookie(nomeCookieConsentimento);
+  window.transportaConsentimento = escolhaGuardada;
+
+  if (avisoCookies) {
+    avisoCookies.hidden = escolhaGuardada !== null;
+  }
+
+  botaoAceitar?.addEventListener("click", () => escolherConsentimento("todos"));
+  botaoRejeitar?.addEventListener("click", () => escolherConsentimento("essenciais"));
+  botaoConfigurar?.addEventListener("click", abrirDialogoPreferencias);
+  botaoAbrirPreferencias?.addEventListener("click", abrirDialogoPreferencias);
+
+  botaoRepor?.addEventListener("click", () => {
+    reporConsentimento();
+    fecharDialogoPreferencias();
+    if (avisoCookies) {
+      avisoCookies.hidden = false;
+    }
+  });
+
+  document
+    .getElementById("formulario-preferencias-cookies")
+    ?.addEventListener("submit", (evento) => {
+      const submetedor = evento.submitter;
+      if (submetedor?.value === "guardar") {
+        escolherConsentimento("essenciais");
+      }
+    });
+
   const navegacao = document.querySelector(".navegacao");
   const botaoMenu = document.getElementById("navegacao-hamburguer");
   const painelMenu = document.getElementById("navegacao-acoes");

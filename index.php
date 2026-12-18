@@ -156,9 +156,60 @@
             <div class="rodape-criador" aria-label="Dados do criador">
                 <span>Telefone: 956807829  </span>
                 <a href="https://github.com/Nsimba-Ndombaxi" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+                <button class="botao-cookies" id="abrir-preferencias-cookies" type="button">Preferências de cookies</button>
             </div>
         </div>
     </footer>
+
+    <aside class="aviso-cookies" id="aviso-cookies" role="dialog" aria-labelledby="titulo-cookies" aria-describedby="descricao-cookies" hidden>
+        <div class="aviso-cookies-conteudo">
+            <p class="aviso-cookies-etiqueta">A sua privacidade</p>
+            <h2 id="titulo-cookies"> 🍪 Cookies no Transporta</h2>
+            <p id="descricao-cookies">
+                Usamos apenas cookies essenciais para manter a sessão e o funcionamento do site.
+                Neste momento não existem cookies opcionais, ferramentas de análise ou publicidade.
+            </p>
+        </div>
+        <div class="aviso-cookies-acoes">
+            <button class="botao-cookies-acao botao-cookies-aceitar" id="aceitar-cookies" type="button">Aceitar todos</button>
+            <button class="botao-cookies-acao" id="rejeitar-cookies" type="button">Rejeitar não essenciais</button>
+            <button class="botao-cookies-acao botao-cookies-configurar" id="configurar-cookies" type="button">Configurar preferências</button>
+        </div>
+    </aside>
+
+    <dialog class="dialogo-cookies" id="dialogo-cookies" aria-labelledby="titulo-preferencias-cookies">
+        <form method="dialog" id="formulario-preferencias-cookies">
+            <div class="dialogo-cookies-cabecalho">
+                <div>
+                    <p class="aviso-cookies-etiqueta">Definições</p>
+                    <h2 id="titulo-preferencias-cookies">Preferências de cookies</h2>
+                </div>
+                <button class="dialogo-cookies-fechar" type="submit" value="fechar" aria-label="Fechar preferências">×</button>
+            </div>
+
+            <div class="preferencia-cookies">
+                <div>
+                    <h3>Essenciais</h3>
+                    <p>Necessários para a sessão e para a autenticação. Não podem ser desativados.</p>
+                </div>
+                <span class="preferencia-cookies-estado">Sempre ativos</span>
+            </div>
+
+            <div class="preferencia-cookies">
+                <div>
+                    <h3>Não essenciais</h3>
+                    <p>Não são usados neste momento. Não carregamos análise, publicidade ou rastreamento.</p>
+                </div>
+                <input type="checkbox" id="cookies-nao-essenciais" disabled aria-label="Cookies não essenciais, atualmente indisponíveis">
+            </div>
+
+            <div class="dialogo-cookies-acoes">
+                <button class="botao-cookies-acao" id="repor-preferencias-cookies" type="button">Repor escolha</button>
+                <button class="botao-cookies-acao botao-cookies-aceitar" type="submit" value="guardar">Guardar preferências</button>
+            </div>
+        </form>
+    </dialog>
+
     <script src="./public/js/index.js?v=<?= filemtime(__DIR__ . '/public/js/index.js') ?>" defer></script>
 
     <script>
