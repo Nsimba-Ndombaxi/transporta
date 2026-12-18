@@ -299,12 +299,7 @@ if (
         exit;
     }
 
-    unset(
-        $_SESSION['cliente_id'],
-        $_SESSION['cliente_nome'],
-        $_SESSION['csrf_home']
-    );
-    session_regenerate_id(true);
+    encerrarSessaoSegura();
     header('Location: ./login.php');
     exit;
 }

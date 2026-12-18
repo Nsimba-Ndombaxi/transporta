@@ -86,8 +86,7 @@ try {
 
         $acao = is_string($_POST['acao'] ?? null) ? $_POST['acao'] : '';
         if ($acao === 'sair') {
-            unset($_SESSION['motorista_id'], $_SESSION['motorista_nome'], $_SESSION['csrf_motorista']);
-            session_regenerate_id(true);
+            encerrarSessaoSegura();
             header('Location: ./login.php');
             exit;
         }

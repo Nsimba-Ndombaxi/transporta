@@ -55,18 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         if ($acao === 'sair') {
-            unset(
-                $_SESSION['administrador_id'],
-                $_SESSION['administrador_nome'],
-                $_SESSION['cliente_id'],
-                $_SESSION['cliente_nome'],
-                $_SESSION['motorista_id'],
-                $_SESSION['motorista_nome'],
-                $_SESSION['csrf_motorista'],
-                $_SESSION['csrf_admin'],
-                $_SESSION['csrf_home']
-            );
-            session_regenerate_id(true);
+            encerrarSessaoSegura();
             header('Location: ./login.php');
             exit;
         }
