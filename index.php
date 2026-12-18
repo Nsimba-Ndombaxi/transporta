@@ -23,12 +23,23 @@
                 <span>transporta<span class="marca-ponto">.</span></span>
             </a>
 
-            <div class="navegacao-acoes">
+            <button class="navegacao-hamburguer" id="navegacao-hamburguer" type="button"
+                aria-label="Abrir menu principal" aria-controls="navegacao-acoes" aria-expanded="false">
+                <span aria-hidden="true"></span>
+                <span aria-hidden="true"></span>
+                <span aria-hidden="true"></span>
+            </button>
+
+            <div class="navegacao-acoes" id="navegacao-acoes">
+                <a class="link-entrar" href="#conteudo">Inicio</a>
+                <a class="link-entrar" href="#titulo-servicos">Serviços</a>
+                <a class="link-entrar" href="#rodape">Contacto</a>
                 <a class="link-entrar" href="./login.php">Login</a>
                 <a class="botao botao-pequeno" href="./cadastrar-se.php">Criar conta <span aria-hidden="true">↗</span></a>
             </div>
         </nav>
     </header>
+    <button class="navegacao-fundo" id="navegacao-fundo" type="button" aria-label="Fechar menu principal" tabindex="-1"></button>
 
     <main id="conteudo">
         <section class="destaque" aria-labelledby="titulo-principal">
@@ -63,7 +74,7 @@
 
             <div class="grelha-servicos">
                 <article class="cartao-servico" data-revelar>
-                    <img src="./public/img/2.png" alt="Camião de reboque a transportar um automóvel" loading="lazy" decoding="async">
+                    <img src="./public/img/r.jpg" alt="Camião de reboque a transportar um automóvel" loading="lazy" decoding="async">
                     <span class="numero-servico">01</span>
                     <div class="cartao-servico-conteudo">
                         <h3>Reboque</h3>
@@ -73,7 +84,7 @@
                 </article>
 
                 <article class="cartao-servico" data-revelar>
-                    <img src="./public/img/3.png" alt="Autocarro de passageiros estacionado" loading="lazy" decoding="async">
+                    <img src="./public/img/a.jpg" alt="Autocarro de passageiros estacionado" loading="lazy" decoding="async">
                     <span class="numero-servico">02</span>
                     <div class="cartao-servico-conteudo">
                         <h3>Aluguer de autocarro</h3>
@@ -83,7 +94,7 @@
                 </article>
 
                 <article class="cartao-servico" data-revelar>
-                    <img src="./public/img/1.png" alt="Carrinha de carga carregada junto a um armazém" loading="lazy" decoding="async">
+                    <img src="./public/img/m.jpg" alt="Carrinha de carga carregada junto a um armazém" loading="lazy" decoding="async">
                     <span class="numero-servico">03</span>
                     <div class="cartao-servico-conteudo">
                         <h3>Transporte de materiais</h3>
@@ -99,7 +110,6 @@
                 <p class="sobretitulo">Simples desde o início</p>
                 <h2 id="titulo-como-funciona">Do pedido ao destino, passo a passo.</h2>
                 <p>Partilhe os detalhes do seu transporte e acompanhe o estado do pedido na plataforma.</p>
-                <a class="link-como-funciona" href="./cadastrar-se.php">Criar a minha conta <span aria-hidden="true">↗</span></a>
             </div>
             <ol class="passos">
                 <li data-revelar>
@@ -136,15 +146,13 @@
         </section>
     </main>
 
-    <footer class="rodape">
+    <footer class="rodape" id="rodape">
         <a class="marca marca-rodape" href="./index.php" aria-label="Transporta — página inicial">
             <img src="./public/img/transporta-2.png" alt="">
             <span>transporta<span class="marca-ponto">.</span></span>
         </a>
-        <p>Encontramos o caminho certo para si.</p>
-        <div class="rodape-links"><a href="./login.php">Login</a><a href="./cadastrar-se.php">Criar conta</a></div>
         <div class="rodape-creditos">
-            <p>&copy; <?= date('Y') ?> Transporta. Criado por Nsimba Ndombaxi.</p>
+            <p>&copy; <?= date('Y') ?> Criado por Nsimba Ndombaxi.</p>
             <div class="rodape-criador" aria-label="Dados do criador">
                 <span>Telefone: 956807829  </span>
                 <a href="https://github.com/Nsimba-Ndombaxi" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>

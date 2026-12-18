@@ -1,4 +1,72 @@
 (() => {
+  const navegacao = document.querySelector(".navegacao");
+  const botaoMenu = document.getElementById("navegacao-hamburguer");
+  const painelMenu = document.getElementById("navegacao-acoes");
+  const fundoMenu = document.getElementById("navegacao-fundo");
+
+  function fecharMenu(devolverFoco = false) {
+    if (!navegacao || !botaoMenu) {
+      return;
+    }
+
+    navegacao.classList.remove("menu-aberto");
+    botaoMenu.setAttribute("aria-expanded", "false");
+    botaoMenu.setAttribute("aria-label", "Abrir menu principal");
+    fundoMenu?.classList.remove("visivel");
+
+    if (devolverFoco) {
+      botaoMenu.focus();
+    }
+  }
+
+  function abrirMenu() {
+    if (!navegacao || !botaoMenu) {
+      return;
+    }
+
+    navegacao.classList.add("menu-aberto");
+    botaoMenu.setAttribute("aria-expanded", "true");
+    botaoMenu.setAttribute("aria-label", "Fechar menu principal");
+    fundoMenu?.classList.add("visivel");
+  }
+
+  if (navegacao && botaoMenu && painelMenu) {
+    botaoMenu.addEventListener("click", () => {
+      if (botaoMenu.getAttribute("aria-expanded") === "true") {
+        fecharMenu();
+      } else {
+        abrirMenu();
+      }
+    });
+
+    fundoMenu?.addEventListener("click", () => fecharMenu(true));
+
+    painelMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => fecharMenu());
+    });
+
+    document.addEventListener("keydown", (evento) => {
+      if (evento.key === "Escape" && botaoMenu.getAttribute("aria-expanded") === "true") {
+        fecharMenu(true);
+      }
+    });
+
+    document.addEventListener("pointerdown", (evento) => {
+      if (
+        botaoMenu.getAttribute("aria-expanded") === "true" &&
+        !navegacao.contains(evento.target)
+      ) {
+        fecharMenu();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 760) {
+        fecharMenu();
+      }
+    });
+  }
+
   const prefereMovimentoReduzido = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   );
